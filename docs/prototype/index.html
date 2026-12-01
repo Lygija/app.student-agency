@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Прототип Student Agency</title>
+<link rel="stylesheet" href="../web/tokens.css">
+<link rel="stylesheet" href="../web/ui.css">
+<style>
+  body { min-height: 100vh; }
+  .layout { display: flex; gap: 40px; justify-content: center; align-items: flex-start; padding: 32px 16px 48px; flex-wrap: wrap; }
+  .panel { width: 340px; max-width: 100%; display: flex; flex-direction: column; gap: 16px; }
+  .panel .card { display: flex; flex-direction: column; gap: 10px; }
+  .scn { display: flex; flex-direction: column; gap: 6px; }
+  .scn .btn { justify-content: flex-start; text-align: left; height: auto; padding: 10px 14px; }
+  .hint { font: var(--type-body-s); color: var(--text-secondary); }
+  .route { font: var(--type-caption); color: var(--text-secondary); font-family: ui-monospace, monospace; }
+  @media (max-width: 420px) { .phone { transform: scale(.86); transform-origin: top center; margin-bottom: -110px; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="phone" id="phone" aria-live="polite"></div>
+  <aside class="panel">
+    <div class="stack" style="--gap:6px"><span class="overline">Прототип · без сервера</span><h1 class="h1">Student Agency</h1>
+      <p class="hint">Кликабельный прототип ключевых сценариев. Все данные вымышленные, цены скрыты, ничего никуда не отправляется.</p></div>
+    <div class="card">
+      <span class="label">Сценарии</span>
+      <div class="scn">
+        <button class="btn secondary m" data-scn="guest">1. Гость: подбор → программа → вход → заявка → статус</button>
+        <button class="btn secondary m" data-scn="vita">2. Вита: гостевой режим → сбой → менеджер</button>
+        <button class="btn secondary m" data-scn="cabinet">3. Кабинет: заявка, уведомления, связь с менеджером</button>
+        <button class="btn secondary m" data-scn="offline">4. Нет связи: каталог из кэша</button>
+      </div>
+      <p class="hint" id="hint">Нажимайте кнопки внутри телефона. Сценарий можно начать заново.</p>
+    </div>
+    <div class="card">
+      <div class="row between"><span class="label">Тема</span>
+        <div class="row"><button class="chip" data-theme-set="light">Светлая</button><button class="chip" data-theme-set="dark">Тёмная</button></div></div>
+      <span class="route" id="route"></span>
+    </div>
+  </aside>
+</div>
+<script src="../web/screens.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { S } = window.SA;
+  const phoneEl = document.getElementById('phone');
+  const routeEl = document.getElementById('route');
+  const hintEl = document.getElementById('hint');
+  let st, route;
+  const HINTS = {
+    guest: 'Главная → «Подобрать программу» → ответы → «Сохранить ответы» → вход по коду → «Это ваша заявка?» → программа → «Отправить заявку» → статус.',
+    vita: 'Вкладка «Вита» → «Спросить без входа» → нажмите «Отправить» в поле ввода, чтобы увидеть сбой → «Написать менеджеру».',
+    cabinet: 'Кабинет вошедшего клиента с отправленной заявкой: откройте заявку, уведомления, «Связаться с менеджером».',
+    offline: 'Каталог без связи: сохранённые программы и честное сообщение о том, что происходит.'
+  };
+  function reset(scn) {
+    st = { user: false, fitted: false, applied: false, vitaGuest: false, vitaDown: false, slug: 'hotel', next: null };
+    if (scn === 'cabinet') Object.assign(st, { user: true, fitted: true, applied: true });
+    hintEl.textContent = HINTS[scn] || HINTS.guest;
+    go(scn === 'vita' ? 'vita' : scn === 'cabinet' ? 'cabinet' : scn === 'offline' ? 'offline' : 'home');
+  }
+  function go(r) {
+    const [name, arg] = r.split(':');
+    switch (name) {
+      case 'fit-result': st.fitted = true; break;
+      case 'login': if (arg) st.next = arg; return render('login');
+      case 'after-login': st.user = true; { const n = st.next === 'apply' ? 'program:hotel' : (st.next || 'home'); st.next = null; return go(n); }
+      case 'applied': st.applied = true; break;
+      case 'vita-guest': st.vitaGuest = true; return go('vita');
+      case 'vita-down': st.vitaDown = true; return go('vita');
+      case 'vita-retry': st.vitaDown = false; return go('vita');
+      case 'program': if (arg) st.slug = arg; break;
+      case 'consent': if (st.applied) return render('consent'); break;
+    }
+    render(r);
+  }
+  function render(r) {
+    route = r;
+    const [name, arg] = r.split(':');
+    const fn = S[name] || S.home;
+    phoneEl.innerHTML = fn(st, arg);
+    routeEl.textContent = 'экран: ' + r;
+    const scr = phoneEl.querySelector('.screen'); if (scr) scr.scrollTop = 0;
+  }
+  phoneEl.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-go]');
+    if (t) { e.preventDefault(); go(t.getAttribute('data-go')); }
+  });
+  document.querySelectorAll('[data-scn]').forEach((b) => b.addEventListener('click', () => reset(b.dataset.scn)));
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    document.querySelectorAll('[data-theme-set]').forEach((b) => b.classList.toggle('on', b.dataset.themeSet === t));
+    try { localStorage.setItem('sa-theme', t); } catch (e) {}
+  }
+  document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+  let saved = null; try { saved = localStorage.getItem('sa-theme'); } catch (e) {}
+  setTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  reset('guest');
+})();
+</script>
+</body>
+</html>
