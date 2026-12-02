@@ -5,8 +5,8 @@ import { evaluateAll } from '@/domain/fit';
 import { useFitAnswers } from '@/state/FitAnswersContext';
 import { PROGRAM_FORMS, fmt, plural, strings } from '@/strings';
 import { useTheme } from '@/theme';
-import { Button, Card, Chip, Icon, LoadState, Screen, Text } from '@/ui';
-import { ProgramCard } from '@/ui/program';
+import { Button, Card, Icon, LoadState, Screen, Text } from '@/ui';
+import { DirectionTile, ProgramCard } from '@/ui/program';
 
 const S = strings.home;
 
@@ -43,7 +43,7 @@ export default function HomeScreen() {
             <Text variant="overline" color="text-secondary">{S.directions}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.space[2] }}>
               {state.data.directions.map((d) => (
-                <Chip key={d.id} label={d.title} selected={false} onPress={() => router.push({ pathname: '/programs', params: { direction: d.id } })} />
+                <DirectionTile key={d.id} direction={d} onPress={() => router.push({ pathname: '/programs', params: { direction: d.id } })} />
               ))}
             </ScrollView>
           </View>

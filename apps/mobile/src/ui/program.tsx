@@ -1,8 +1,9 @@
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import type { Direction, Program } from '@/data/schemas';
 import type { Reason, Verdict } from '@/domain/fit';
 import { fmt, strings } from '@/strings';
-import { useTheme } from '@/theme';
+import { TOUCH_MIN, useTheme } from '@/theme';
 import { Badge, Card, Text } from './index';
 
 const S = strings;
@@ -29,6 +30,49 @@ export function VerdictBadge({ verdict }: { verdict: Verdict }) {
 
 export function RecruitmentBadge({ status }: { status: Program['recruitment'] }) {
   return <Badge tone={RECRUIT_TONE[status]} label={S.recruitment[status]} />;
+}
+
+/** Фигура логотипа (голова + плечи) — декоративная, для экранных читалок скрыта. */
+export function DirectionFigure({ color, size = 34 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 32 32" accessibilityElementsHidden importantForAccessibility="no">
+      <Circle cx={16} cy={7} r={5} fill={color} />
+      <Path d="M6 30c0-9 4-15 10-15s10 6 10 15z" fill={color} />
+    </Svg>
+  );
+}
+
+/**
+ * Плитка направления — направление «A. Ясный» (design-system/visual-directions.md):
+ * мягкая заливка цвета направления, фигура логотипа, подпись цветом «ink». 100×104, зона касания ≥ 44 pt.
+ * Ширина 100 (в макете 104): на 360 px при 104 три плитки занимают ровно всю строку и края четвёртой
+ * не видно — непонятно, что ряд прокручивается. При 100 и отступе 10 место под подпись то же (80), край виден.
+ */
+export function DirectionTile({ direction, onPress }: { direction: Direction; onPress: () => void }) {
+  const t = useTheme();
+  const acc = t.accent(direction.accent);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={direction.title}
+      testID={`direction-tile-${direction.id}`}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: 100,
+        minHeight: Math.max(104, TOUCH_MIN),
+        padding: 10,
+        gap: 8,
+        borderRadius: t.radius.lg,
+        backgroundColor: acc.soft,
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
+      <DirectionFigure color={acc.solid} />
+      <Text variant="label" style={{ color: acc.ink, fontSize: 14, lineHeight: 18 }}>
+        {direction.title}
+      </Text>
+    </Pressable>
+  );
 }
 
 export function ProgramCard({
