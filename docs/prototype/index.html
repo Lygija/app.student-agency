@@ -17,6 +17,10 @@
   .hint { font: var(--type-body-s); color: var(--text-secondary); }
   .route { font: var(--type-caption); color: var(--text-secondary); font-family: ui-monospace, monospace; }
   @media (max-width: 420px) { .phone { transform: scale(.86); transform-origin: top center; margin-bottom: -110px; } }
+  /* Поиск каталога: настоящее поле ввода внутри оформления .input */
+  .search-field { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font: inherit; color: inherit; padding: 0; outline: none; }
+  .search-field::placeholder { color: var(--text-secondary); opacity: 1; }
+  .input:focus-within { box-shadow: inset 0 0 0 2px var(--primary); }
 </style>
 </head>
 <body>
@@ -47,7 +51,7 @@
 <script>
 (function () {
   'use strict';
-  const { S } = window.SA;
+  const { S, PROGRAMS, ic } = window.SA;
   const phoneEl = document.getElementById('phone');
   const routeEl = document.getElementById('route');
   const hintEl = document.getElementById('hint');
@@ -84,10 +88,73 @@
     const [name, arg] = r.split(':');
     const fn = S[name] || S.home;
     phoneEl.innerHTML = fn(st, arg);
+    if (name === 'catalog' || name === 'offline') enhanceCatalog();
+    if (name === 'program') enhanceProgram(arg || st.slug);
     routeEl.textContent = 'экран: ' + r;
     const scr = phoneEl.querySelector('.screen'); if (scr) scr.scrollTop = 0;
   }
+  // --- Поиск в каталоге: фильтр по названию и стране вымышленных программ, без сети ---
+  const norm = (v) => v.toLocaleLowerCase('ru').replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+  function matches(p, query) {
+    const words = norm(query).split(' ').filter(Boolean);
+    const hay = norm(p.title + ' ' + p.country);
+    return words.every((w) => hay.includes(w));
+  }
+  function enhanceCatalog() {
+    const box = phoneEl.querySelector('.input');
+    if (!box) return;
+    const hint = box.querySelector('.muted');
+    const field = document.createElement('input');
+    Object.assign(field, { type: 'search', className: 'search-field', placeholder: hint ? hint.textContent : 'Страна, программа…', autocomplete: 'off', spellcheck: false, maxLength: 80 });
+    field.setAttribute('aria-label', 'Поиск по программам: название или страна');
+    field.setAttribute('data-testid', 'catalog-search');
+    if (hint) hint.replaceWith(field); else box.appendChild(field);
+    const cards = [...phoneEl.querySelectorAll('.pcard[data-go^="program:"]')];
+    const list = cards.length ? cards[0].parentElement : null;
+    const empty = document.createElement('p');
+    Object.assign(empty, { className: 'body-s muted', textContent: 'Ничего не нашли. Попробуйте другое название или страну.' });
+    empty.setAttribute('role', 'status');
+    empty.style.display = 'none';
+    empty.setAttribute('data-testid', 'catalog-empty');
+    if (list) list.appendChild(empty);
+    field.addEventListener('input', () => {
+      let shown = 0;
+      cards.forEach((c) => {
+        const p = PROGRAMS.find((x) => 'program:' + x.slug === c.getAttribute('data-go'));
+        const ok = !p || matches(p, field.value);
+        c.style.display = ok ? '' : 'none'; // .card задаёт display, атрибут hidden его не перебьёт
+        if (ok) shown += 1;
+      });
+      empty.style.display = shown > 0 ? 'none' : '';
+    });
+  }
+
+  // --- «Скоро»: вместо «Отправить заявку» — «Сообщить, когда откроется», ничего не отправляется ---
+  function enhanceProgram(slug) {
+    const p = PROGRAMS.find((x) => x.slug === slug);
+    if (!p || p.rec !== 'soon') return;
+    const btn = phoneEl.querySelector('.sticky [data-go="apply"], .sticky [data-go="login:apply"]');
+    if (!btn) return;
+    const notify = document.createElement('button');
+    notify.className = 'btn primary block';
+    notify.setAttribute('data-act', 'notify-soon');
+    notify.setAttribute('data-testid', 'notify-soon');
+    notify.innerHTML = ic('bell', 's') + 'Сообщить, когда откроется';
+    btn.replaceWith(notify);
+  }
+
   phoneEl.addEventListener('click', (e) => {
+    const n = e.target.closest('[data-act="notify-soon"]');
+    if (n) {
+      e.preventDefault();
+      const note = document.createElement('div');
+      note.className = 'banner info';
+      note.setAttribute('role', 'status');
+      note.setAttribute('data-testid', 'notify-soon-done');
+      note.innerHTML = ic('check', 's') + '<span>Демо: напоминание не создаётся и никуда не отправляется. В приложении здесь будет подписка на открытие набора.</span>';
+      n.replaceWith(note);
+      return;
+    }
     const t = e.target.closest('[data-go]');
     if (t) { e.preventDefault(); go(t.getAttribute('data-go')); }
   });
