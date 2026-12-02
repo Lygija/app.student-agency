@@ -67,7 +67,7 @@ const server = http.createServer((req, res) => {
     results.push({ scheme, robots, tabs, notFound, errors, external });
     await p.close();
   }
-  // Сквозные сценарии APP-FOUNDATION-2 (светлая тема; навигация кликами — сессия живёт только в памяти).
+  // Сквозные сценарии: вход, заявка, кабинет, Вита, офлайн (светлая тема; навигация кликами — сессия живёт только в памяти).
   const flow = { errors: [], external: [], steps: {} };
   {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
@@ -169,7 +169,7 @@ const server = http.createServer((req, res) => {
     });
     await p.close();
   }
-  // APP-NAV-1: «Ещё» и его разделы (новая страница, без входа). Скриншоты для людей — deviceScaleFactor 2.
+  // «Ещё» и его разделы (новая страница, без входа). Скриншоты для людей — deviceScaleFactor 2.
   {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
     p.on('pageerror', (e) => flow.errors.push(e.message));

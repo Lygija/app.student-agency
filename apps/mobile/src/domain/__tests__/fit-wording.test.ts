@@ -1,13 +1,13 @@
 import { strings } from '@/strings';
 
-// M1 (замечание Критика по APP-FOUNDATION-1): подбор — предварительная оценка, а не гарантия.
+// Подбор — предварительная оценка, а не гарантия: формулировки интерфейса должны это говорить.
 // fs/path — через jest.requireActual с минимальными типами: @types/node в проект не добавляем.
 const { readFileSync } = jest.requireActual<{ readFileSync(p: string, enc: 'utf8'): string }>('fs');
 const { join } = jest.requireActual<{ join(...parts: string[]): string }>('path');
 declare const __dirname: string;
 const src = (rel: string) => readFileSync(join(__dirname, '../../app', rel), 'utf8');
 
-describe('M1: формулировка «предварительно»', () => {
+describe('формулировка «предварительно»', () => {
   it('заголовок результата подбора — «Предварительный результат подбора»', () => {
     expect(strings.fit.resultTitle).toBe('Предварительный результат подбора');
   });
