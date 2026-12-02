@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Макеты Student Agency v2</title>
+<link rel="stylesheet" href="../web/tokens.css">
+<link rel="stylesheet" href="../web/ui.css">
+<style>
+  body { padding: 32px 16px 64px; }
+  .intro { max-width: 860px; margin: 0 auto 32px; display: flex; flex-direction: column; gap: 10px; }
+  section { margin: 0 auto 48px; max-width: 1400px; }
+  section > h2 { margin: 0 0 6px; }
+  section > p { margin: 0 0 20px; color: var(--text-secondary); }
+  .strip { display: flex; gap: 28px; overflow-x: auto; padding: 8px 4px 24px; align-items: flex-start; }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 10px; flex: none; }
+  figcaption { font: var(--type-label); }
+  figcaption span { display: block; font: var(--type-body-s); color: var(--text-secondary); max-width: 390px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="demo-banner" role="note" aria-label="Демонстрационная версия"><b>Демо</b><span>Вымышленные данные. Это не работающий сервис и не предложение услуг.</span></div>
+<div class="intro">
+  <span class="overline">Макеты v2 · 2026-11-30 · предложено</span>
+  <h1 class="display">Student Agency: приложение</h1>
+  <p class="muted">Телефон (390 и 360 px), планшет (768 px), компьютер (1280 px), светлая и тёмная темы. Все данные вымышленные, цены скрыты (решение не принято), обращение на «вы». Кликабельная версия — в <a href="../prototype/index.html">прототипе</a>.</p>
+  <div class="controls"><button class="chip" data-theme-set="light">Все светлые</button><button class="chip" data-theme-set="dark">Все тёмные</button><button class="chip on" data-theme-set="both">Светлая + тёмная</button></div>
+</div>
+<div id="root"></div>
+<script src="../web/screens.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { S, W } = window.SA;
+  const guest = { user: false, fitted: false, applied: false };
+  const fitted = { user: false, fitted: true, applied: false };
+  const client = { user: true, fitted: true, applied: true };
+  const SECTIONS = [
+    { t: '1. Гость: выбрать и проверить себя', d: 'Без регистрации: главная с одним следующим шагом, каталог, программа, подбор по одному вопросу на экран, результат с причинами.', items: [
+      ['home', guest, null, 'S2 Главная — гость', 'Один главный шаг: подбор без регистрации.'],
+      ['catalog', guest, null, 'S3 Каталог', 'Поиск, быстрые фильтры, статус набора.'],
+      ['program', guest, 'summer', 'S4 Программа — гость', 'Главная кнопка «Подхожу ли я?»; стоимость — у менеджера.'],
+      ['fit', guest, '2', 'S6 Подбор', 'Один вопрос на экран; ответы на телефоне.'],
+      ['fit-result', fitted, null, 'S6a Результат', 'Честные причины «возможно» и «пока нет».'] ] },
+    { t: '2. Вход и привязка', d: 'Вход по коду на e-mail только когда он нужен; согласия; найденная прежняя заявка — только по подтверждению.', items: [
+      ['login', guest, null, 'S1 Вход', 'E-mail, защита от ботов.'],
+      ['code', guest, null, 'S1 Код', '6 цифр, повторная отправка через 60 с.'],
+      ['consent', guest, null, 'Согласия', 'Обязательное и по желанию, версия.'],
+      ['link', guest, null, 'S13 «Это ваша заявка?»', 'Связываем, не копируем.'] ] },
+    { t: '3. Заявка и статус', d: 'Сводка анкеты, контакт по желанию, согласие на передачу менеджеру; таймлайн из 5 шагов.', items: [
+      ['program', fitted, 'hotel', 'S4 Программа — после подбора', 'Бейдж «Подходит», требования с отметками.'],
+      ['apply', client, null, 'S8a Отправка заявки', 'Телефон — по желанию.'],
+      ['applied', client, null, 'Заявка отправлена', 'Push спрашиваем здесь, а не на старте.'],
+      ['application', client, null, 'S8b Заявка', 'Что происходит и что дальше.'] ] },
+    { t: '4. Вита и человек', d: 'Гостевой режим с лимитом, ответ команды, честный сбой с путём к менеджеру.', items: [
+      ['vita', guest, null, 'S7 Вита — гость', 'Объясняем, что это ИИ.'],
+      ['vita', Object.assign({}, client), null, 'S7 Вита — диалог', 'Карточка программы, ответ команды.'],
+      ['vita', Object.assign({}, client, { vitaDown: true }), null, 'S7 Вита — недоступна', 'Сообщение сохранено; «Написать менеджеру».'],
+      ['contact', client, null, 'S12 Связаться с менеджером', 'Способ связи и вопрос.'] ] },
+    { t: '5. Кабинет', d: 'Всё моё в одной вкладке: заявки, анкета, уведомления, согласия, данные.', items: [
+      ['cabinet', guest, null, 'S11 Кабинет — гость', 'Зачем входить.'],
+      ['cabinet', client, null, 'S11 Кабинет', 'Заявка сверху, удаление данных — в «Мои данные».'],
+      ['notifications', client, null, 'S9 Уведомления', 'Без ПДн в тексте push.'],
+      ['offline', guest, null, 'Нет связи', 'Кэш каталога и понятное сообщение.'] ] }
+  ];
+  const root = document.getElementById('root');
+  let mode = 'both';
+  function frame(theme, html, cls) { return `<div class="${cls}" data-theme="${theme}">${html}</div>`; }
+  function draw() {
+    const themes = mode === 'both' ? ['light', 'dark'] : [mode];
+    let out = '';
+    SECTIONS.forEach((sec) => {
+      out += `<section><h2 class="h2">${sec.t}</h2><p>${sec.d}</p><div class="strip">`;
+      sec.items.forEach(([name, st, arg, cap, sub]) => themes.forEach((th) => {
+        out += `<figure>${frame(th, S[name](st, arg), 'phone')}<figcaption>${cap}${themes.length > 1 ? ' · ' + (th === 'light' ? 'светлая' : 'тёмная') : ''}<span>${sub}</span></figcaption></figure>`;
+      }));
+      out += '</div></section>';
+    });
+    out += `<section><h2 class="h2">6. Узкий телефон 360 px</h2><p>Проверка, что подписи и кнопки не обрезаются.</p><div class="strip">${['home', 'program', 'application'].map((n) => `<figure>${frame(themes[0], S[n](n === 'program' ? fitted : n === 'application' ? client : guest, 'hotel'), 'phone w360')}<figcaption>${n === 'home' ? 'S2' : n === 'program' ? 'S4' : 'S8b'} · 360 px</figcaption></figure>`).join('')}</div></section>`;
+    out += `<section><h2 class="h2">7. Планшет 768 px</h2><p>Боковая рейка вместо нижней панели, каталог в 2 колонки.</p><div class="strip">${themes.map((th) => `<figure>${frame(th, W.tablet(guest), 'desktop tablet')}<figcaption>Каталог · ${th === 'light' ? 'светлая' : 'тёмная'}</figcaption></figure>`).join('')}</div></section>`;
+    out += `<section><h2 class="h2">8. Веб 1280 px</h2><p>Верхняя навигация, в кабинете — боковое меню. Каталог в веб-приложении не индексируется: SEO остаётся за существующим сайтом.</p><div class="strip" style="flex-direction:column">${[['home', guest, 'Главная — гость'], ['program', fitted, 'Программа: контент + закреплённая карточка'], ['application', client, 'Кабинет: заявка']].map(([n, st, cap]) => `<figure>${frame(themes[themes.length - 1] === 'dark' && n === 'application' ? 'dark' : 'light', W[n](st), 'desktop')}<figcaption>${cap}</figcaption></figure>`).join('')}</div></section>`;
+    root.innerHTML = out;
+  }
+  document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => {
+    mode = b.dataset.themeSet;
+    document.querySelectorAll('[data-theme-set]').forEach((x) => x.classList.toggle('on', x === b));
+    document.documentElement.setAttribute('data-theme', mode === 'dark' ? 'dark' : 'light');
+    draw();
+  }));
+  draw();
+})();
+</script>
+</body>
+</html>

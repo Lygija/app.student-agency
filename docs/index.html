@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Student Agency — дизайн</title>
+<link rel="stylesheet" href="web/tokens.css">
+<link rel="stylesheet" href="web/ui.css">
+<style>
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 16px 64px; display: flex; flex-direction: column; gap: 40px; }
+  .hero { display: flex; flex-direction: column; gap: 12px; }
+  .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .links a { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 8px; }
+  .links a:hover .h3 { color: var(--primary); }
+  .sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .sw div { border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border); background: var(--surface); }
+  .sw i { display: block; height: 56px; }
+  .sw span { display: block; padding: 8px 10px; font: var(--type-caption); }
+  .type > * { margin: 0; }
+  footer { font: var(--type-body-s); color: var(--text-secondary); border-top: 1px solid var(--border); padding-top: 16px; }
+</style>
+</head>
+<body>
+<div class="demo-banner" role="note" aria-label="Демонстрационная версия"><b>Демо</b><span>Вымышленные данные. Это не работающий сервис и не предложение услуг.</span></div>
+<main>
+  <header class="hero">
+    <div class="row between wrap"><span class="logo"><svg class="figure" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="7" r="5" fill="var(--accent-blue-solid)"/><path d="M6 30c0-9 4-15 10-15s10 6 10 15z" fill="var(--accent-blue-solid)"/></svg>Student Agency</span>
+      <div class="row"><button class="chip" data-theme-set="light">Светлая</button><button class="chip" data-theme-set="dark">Тёмная</button></div></div>
+    <span class="overline">Концепция приложения · не продукт · 2026-11-30</span>
+    <h1 class="display">Работа и стажировки за рубежом — в одном приложении</h1>
+    <p class="muted">Подбор программы, консультация с ИИ-помощником Витой, заявка и её статус. Android, iOS и веб. Здесь — дизайн-система, макеты и кликабельный прототип. Все данные вымышленные.</p>
+  </header>
+
+  <section class="links" aria-label="Материалы">
+    <a class="card" href="prototype/index.html"><span class="overline">Попробовать</span><span class="h3">Кликабельный прототип</span><span class="body-s muted">Подбор без регистрации → вход по коду → заявка → статус; Вита и путь к менеджеру.</span></a>
+    <a class="card" href="mockups/index.html"><span class="overline">Посмотреть</span><span class="h3">Макеты</span><span class="body-s muted">Телефон, планшет, компьютер; светлая и тёмная темы.</span></a>
+    <a class="card" href="directions/index.html"><span class="overline">Выбрать</span><span class="h3">Визуальные направления</span><span class="body-s muted">Одна главная — три характера: ясный, яркий, спокойный.</span></a>
+  </section>
+
+  <section class="stack" style="--gap:14px">
+    <h2 class="h2">Цвет</h2>
+    <p class="muted">Синий логотипа — бренд; более глубокий синий — для кнопок и ссылок (контраст AA). Пять цветов логотипа — метки направлений. Зелёный, жёлтый и красный — только статусы.</p>
+    <div class="sw" id="sw"></div>
+  </section>
+
+  <section class="stack type" style="--gap:10px">
+    <h2 class="h2">Типографика</h2>
+    <p class="display">Manrope 800 — заголовки</p>
+    <p class="h2">Летняя работа в США, сезон в отеле, лагеря</p>
+    <p>Inter 400 — основной текст. Кириллица и латиница одного рисунка: «Work and Travel» и «Летняя работа» стоят рядом без скачков.</p>
+    <p class="caption muted">Inter 500 · подписи и бейджи · 12/16</p>
+  </section>
+
+  <footer>Логотип и название Student Agency — товарные знаки агентства. Шрифты Manrope и Inter — SIL Open Font License 1.1. Лицензия на остальные материалы — по решению владельцев.</footer>
+</main>
+<script>
+(function () {
+  const sw = [['primary', 'Действия'], ['brand-blue', 'Бренд'], ['accent-blue-solid', 'Летняя работа'], ['accent-amber-solid', 'Отели'], ['accent-lime-solid', 'Лагеря'], ['accent-purple-solid', 'Учителя'], ['accent-red-solid', 'Стажировки'], ['success', 'Подходит'], ['warning', 'Возможно'], ['danger', 'Пока нет'], ['text', 'Текст'], ['text-secondary', 'Вторичный текст']];
+  document.getElementById('sw').innerHTML = sw.map(([v, t]) => `<div><i style="background:var(--${v})"></i><span>${t}<br><code>--${v}</code></span></div>`).join('');
+  function setTheme(t) { document.documentElement.setAttribute('data-theme', t); document.querySelectorAll('[data-theme-set]').forEach((b) => b.classList.toggle('on', b.dataset.themeSet === t)); }
+  document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+  setTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+})();
+</script>
+</body>
+</html>

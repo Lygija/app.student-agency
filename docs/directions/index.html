@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Визуальные направления</title>
+<link rel="stylesheet" href="../web/tokens.css">
+<link rel="stylesheet" href="../web/ui.css">
+<style>
+  body { padding: 32px 16px 64px; }
+  .intro { max-width: 860px; margin: 0 auto 28px; display: flex; flex-direction: column; gap: 10px; }
+  .strip { display: flex; gap: 32px; justify-content: center; flex-wrap: wrap; }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 12px; width: 390px; }
+  figcaption { display: flex; flex-direction: column; gap: 6px; }
+  figcaption ul { margin: 0; padding-left: 18px; font: var(--type-body-s); color: var(--text-secondary); }
+
+  /* B. Яркий: цвета логотипа крупно */
+  [data-dir="vivid"] { --radius-lg: 24px; }
+  [data-dir="vivid"] .nextstep { background: var(--primary); color: var(--on-primary); border-left: 0; }
+  [data-dir="vivid"] .nextstep .overline, [data-dir="vivid"] .nextstep .muted { color: inherit; opacity: .9; }
+  [data-dir="vivid"] .nextstep .btn.primary { background: var(--surface); color: var(--primary); }
+  [data-dir="vivid"] .dir-tile { background: var(--a-solid); min-height: 120px; width: 120px; border-radius: 24px; }
+  [data-dir="vivid"] .dir-tile.acc-blue, [data-dir="vivid"] .dir-tile.acc-amber, [data-dir="vivid"] .dir-tile.acc-lime { color: #19222E; }
+  [data-dir="vivid"] .dir-tile.acc-purple, [data-dir="vivid"] .dir-tile.acc-red { color: #FFFFFF; }
+  [data-dir="vivid"] .dir-tile svg path, [data-dir="vivid"] .dir-tile svg circle { fill: currentColor; }
+  [data-dir="vivid"] .cover { background: var(--a-solid); }
+  [data-dir="vivid"] .cover svg circle, [data-dir="vivid"] .cover svg path { fill: #FFFFFF; }
+  [data-dir="vivid"] .h1 { font-size: 30px; line-height: 36px; }
+
+  /* C. Спокойный: без теней, тонкие линии, цвет — только метки */
+  [data-dir="calm"] .card { box-shadow: none; border: 1px solid var(--border); }
+  [data-dir="calm"] .nextstep { border-left: 1px solid var(--border); }
+  [data-dir="calm"] .dir-tile { background: var(--surface); border: 1px solid var(--border); color: var(--text); min-height: 64px; flex-direction: row; align-items: center; width: auto; padding: 10px 14px; }
+  [data-dir="calm"] .dir-tile .figure { width: 22px; height: 22px; }
+  [data-dir="calm"] .cover { background: var(--surface-sunken); }
+  [data-dir="calm"] .cover svg circle { opacity: .08; }
+  [data-dir="calm"] .btn { border-radius: 999px; }
+  [data-dir="calm"] .screen { gap: 32px; }
+</style>
+</head>
+<body>
+<div class="demo-banner" role="note" aria-label="Демонстрационная версия"><b>Демо</b><span>Вымышленные данные. Это не работающий сервис и не предложение услуг.</span></div>
+<div class="intro">
+  <span class="overline">Визуальные направления · на выбор владельцам</span>
+  <h1 class="display">Одна главная — три характера</h1>
+  <p class="muted">Структура, тексты, токены и доступность одинаковые. Меняется только подача: сколько цвета, какие формы, насколько «громко». Все варианты проходят контраст AA. Данные вымышленные.</p>
+  <div class="row"><button class="chip on" data-theme-set="light">Светлая</button><button class="chip" data-theme-set="dark">Тёмная</button></div>
+</div>
+<div class="strip" id="strip"></div>
+<script src="../web/screens.js"></script>
+<script>
+(function () {
+  const { S } = window.SA;
+  const D = [
+    ['clear', 'A. Ясный (рекомендую)', ['Светлые поверхности, цвет — смысл: синий для действий, цвета логотипа — метки направлений.', 'Спокойно для родителей и тех, кто боится ошибиться.', 'Основа v1; проще всего поддерживать.']],
+    ['vivid', 'B. Яркий', ['Цвета логотипа крупно: заливки направлений, синяя карточка шага.', 'Энергично, «молодёжно», запоминается.', 'Риск: цвет перестаёт работать как сигнал; быстрее надоедает.']],
+    ['calm', 'C. Спокойный', ['Без теней, тонкие линии, много воздуха, кнопки-пилюли.', 'Выглядит дорого и «редакционно».', 'Риск: без хороших фото агентства пусто; меньше узнаваемости бренда.']]
+  ];
+  const st = { user: false, fitted: false, applied: false };
+  const strip = document.getElementById('strip');
+  let theme = 'light';
+  function draw() {
+    strip.innerHTML = D.map(([id, t, pts]) => `<figure><div class="phone" data-dir="${id}" data-theme="${theme}">${S.home(st)}</div>
+      <figcaption><span class="h3">${t}</span><ul>${pts.map((x) => '<li>' + x + '</li>').join('')}</ul></figcaption></figure>`).join('');
+  }
+  document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => {
+    theme = b.dataset.themeSet; document.documentElement.setAttribute('data-theme', theme);
+    document.querySelectorAll('[data-theme-set]').forEach((x) => x.classList.toggle('on', x === b)); draw();
+  }));
+  draw();
+})();
+</script>
+</body>
+</html>
