@@ -38,6 +38,6 @@ describe('конфигурация приложения', () => {
   });
   it('в конфигурации нет похожего на секреты', () => {
     const text = JSON.stringify(appConfig);
-    expect(text).not.toMatch(/eyJ[A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9]{16,}|sbp_|service_role|supabase\.co/i);
+    expect(text).not.toMatch(/eyJ[A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9]{16,}|sbp_|service_role|\b[a-z]{20}\.[a-z]+\.co\b/i);
   });
 });

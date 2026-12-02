@@ -32,7 +32,7 @@ describe('видимость вкладок по флагам', () => {
   });
   it('разметка вкладок берёт список из tabsFor и передаёт hidden в Expo Router', () => {
     // Статическая проверка: отрисовать навигатор в Jest нельзя без @testing-library/react-native,
-    // а новые зависимости в этой задаче запрещены.
+    // а новые зависимости в проект не добавляются.
     const src = readFileSync(join(__dirname, '../../app/(tabs)/_layout.tsx'), 'utf8');
     expect(src).toMatch(/tabsFor\(appConfig\.features\)/);
     expect(src).toMatch(/hidden:\s*tab\.hidden/);
