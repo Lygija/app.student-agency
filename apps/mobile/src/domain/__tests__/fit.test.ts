@@ -1,6 +1,6 @@
 import { ProgramSchema, type FitAnswers, type Program } from '@/data/schemas';
 import { programs } from '@/data/mock/fixtures';
-import { evaluateAll, evaluateProgram } from '../fit';
+import { canApply, evaluateAll, evaluateProgram, programAction } from '../fit';
 
 const base: Program = ProgramSchema.parse({
   slug: 'test-program',
@@ -103,7 +103,7 @@ describe('evaluateAll на вымышленных данных', () => {
   const all = programs.map((p) => ProgramSchema.parse(p));
   it('каждая программа попадает ровно в одну группу, порядок сохраняется', () => {
     const r = evaluateAll(all, ideal);
-    expect(r.good.length + r.maybe.length + r.no.length).toBe(all.length);
+    expect(r.good.length + r.maybe.length + r.soon.length + r.no.length).toBe(all.length);
     const goodSlugs = r.good.map((f) => f.program.slug);
     expect(goodSlugs).toEqual(all.filter((p) => goodSlugs.includes(p.slug)).map((p) => p.slug));
   });
@@ -121,5 +121,64 @@ describe('evaluateAll на вымышленных данных', () => {
     const copy = JSON.stringify(all);
     evaluateAll(all, ideal);
     expect(JSON.stringify(all)).toBe(copy);
+  });
+});
+
+describe('evaluateAll — группа «Скоро откроются» (soon)', () => {
+  const prog = (slug: string, p: Partial<Program>) => ({ ...base, slug, ...p });
+  it('набор «Скоро» + вердикт good → в soon, не в good; вердикт остаётся good', () => {
+    const r = evaluateAll([prog('soon-good', { recruitment: 'soon' })], ideal);
+    expect(r.good).toEqual([]);
+    expect(r.soon.map((f) => [f.program.slug, f.verdict])).toEqual([['soon-good', 'good']]);
+  });
+  it('набор «Скоро» + вердикт maybe → в soon, не в maybe; причины сохраняются', () => {
+    const r = evaluateAll([prog('soon-maybe', { recruitment: 'soon', ageMin: 20 })], ideal);
+    expect(r.maybe).toEqual([]);
+    expect(r.soon[0]).toMatchObject({ verdict: 'maybe', reasons: [{ code: 'age_partial', min: 20, max: 28 }] });
+  });
+  it('набор «Скоро» + вердикт no → остаётся в no', () => {
+    const r = evaluateAll([prog('soon-no', { recruitment: 'soon' })], { ...ideal, age: '36+' });
+    expect(r.soon).toEqual([]);
+    expect(r.no.map((f) => f.program.slug)).toEqual(['soon-no']);
+  });
+  it('«лист ожидания», «открыт» и «закрыт» в soon не попадают', () => {
+    const r = evaluateAll([prog('w', { recruitment: 'waitlist' }), prog('o', { recruitment: 'open' }), prog('c', { recruitment: 'closed' })], ideal);
+    expect(r.soon).toEqual([]);
+    expect(r.good.map((f) => f.program.slug)).toEqual(['w', 'o']);
+    expect(r.maybe.map((f) => f.program.slug)).toEqual(['c']);
+  });
+  it('порядок внутри soon — как во входном списке; счётчики групп сходятся', () => {
+    const list = [prog('a', { recruitment: 'soon' }), prog('b', { recruitment: 'open' }), prog('c', { recruitment: 'soon', ageMin: 20 }), prog('d', { recruitment: 'soon' })];
+    const r = evaluateAll(list, ideal);
+    expect(r.soon.map((f) => f.program.slug)).toEqual(['a', 'c', 'd']);
+    expect([r.good.length, r.maybe.length, r.soon.length, r.no.length]).toEqual([1, 0, 3, 0]);
+  });
+  it('вымышленные данные: «Вожатый в летнем лагере» (Скоро) — в soon, не в «Подходит»; лист ожидания — по вердикту', () => {
+    const all = programs.map((p) => ProgramSchema.parse(p));
+    const r = evaluateAll(all, { age: '18-22', study: 'fulltime', english: 'b2', period: 'summer' });
+    expect(r.soon.map((f) => f.program.slug)).toEqual(['camp-counselor']);
+    expect(r.good.map((f) => f.program.slug)).not.toContain('camp-counselor');
+    const waitlist = [...r.good, ...r.maybe, ...r.no].find((f) => f.program.slug === 'internship-europe');
+    expect(waitlist).toBeDefined();
+  });
+});
+
+describe('кнопка экрана программы и доступ к форме заявки', () => {
+  it('без подбора — «Подхожу ли я?» при любом наборе', () => {
+    for (const rec of ['open', 'soon', 'waitlist', 'closed'] as const) expect(programAction(null, rec)).toBe('fit');
+  });
+  it('«Скоро» при good/maybe — «Сообщить, когда откроется»; при no — связь с менеджером', () => {
+    expect(programAction('good', 'soon')).toBe('notify');
+    expect(programAction('maybe', 'soon')).toBe('notify');
+    expect(programAction('no', 'soon')).toBe('contact');
+  });
+  it('open, waitlist, closed — как раньше', () => {
+    expect(programAction('good', 'open')).toBe('apply');
+    expect(programAction('maybe', 'waitlist')).toBe('apply');
+    expect(programAction('maybe', 'closed')).toBe('contact');
+    expect(programAction('no', 'open')).toBe('contact');
+  });
+  it('форма заявки закрыта для «Скоро» и «закрыт», открыта для «открыт» и «лист ожидания»', () => {
+    expect([canApply('open'), canApply('waitlist'), canApply('soon'), canApply('closed')]).toEqual([true, true, false, false]);
   });
 });

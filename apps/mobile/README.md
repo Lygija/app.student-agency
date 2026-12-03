@@ -69,6 +69,7 @@ src/
   ui/                     компоненты: Text, Button, BackButton, Card, Badge, Chip, Option, Screen, Icon…
 scripts/generate-theme.mjs  tokens/tokens.json → src/theme/tokens.generated.ts (+ --check)
 scripts/web-smoke.cjs       смоук-тест веб-сборки в Chromium
+scripts/web-smoke-soon.cjs  смоук набора «Скоро» на 360 и 390 px: до и после подбора, группа «Скоро откроются», прямой /apply
 ```
 
 ### Правила, которые держит код
@@ -88,6 +89,7 @@ scripts/web-smoke.cjs       смоук-тест веб-сборки в Chromium
 | Веб не индексируется | `<meta name="robots" content="noindex">` | смоук-тест (код выхода 1, если нет) |
 | Вкладки «Вита» и «Кабинет» за флагами | `src/navigation/tabs.ts` → `hidden` в Expo Router; скрытая вкладка недоступна и по прямому адресу (перенаправление на главную) | unit-тест `tabsFor`; ручная проверка сборки с выключенным флагом (см. ниже) |
 | Закрытый набор не «Подходит» | `recruitment: closed` → не выше «возможно» с причиной | тесты подбора |
+| Набор «Скоро» | вердикт не меняется; в результате подбора программа «Скоро» (good/maybe) — в отдельной группе «Скоро откроются» с пометкой «Набор ещё не открыт», «Подходит» и его счётчик — без неё; на экране программы вместо «Отправить заявку» — «Сообщить, когда откроется» (в демо ничего не отправляется); `/apply` для «Скоро» и закрытого набора возвращает на экран программы | тесты `fit`, `program-screens`, `strings`; `web-smoke-soon.cjs` |
 | Обращение на «вы» | все строки в `strings/ru.ts` | тест: нет «ты/тебе/твой», «Привет» |
 | Навигация | 5 вкладок: Главная, Подбор, Кабинет, Вита, Ещё; «Вита» и «Кабинет» — под флагами; на ширине ≥ 900 — боковое меню | тест `tabsFor` и `tabBarPositionFor`; смоук: набор вкладок в обеих темах, на 1280 px вкладки слева столбцом |
 | «Ещё» | 8 разделов, у каждого есть экран; адреса только внутренние | тест `more`; смоук открывает каждый раздел |
@@ -116,7 +118,7 @@ npm run verify            # tokens:check + lint + typecheck + test
 | `npm run tokens:check` | тема совпадает с `tokens.json` | **PASS** — «tokens.generated.ts актуален» |
 | `npm run lint` (`expo lint`) | ESLint, `eslint-config-expo` + `no-console` | **PASS** — 0 ошибок, 0 предупреждений |
 | `npm run typecheck` (`tsc --noEmit`) | TypeScript strict | **PASS** — 0 ошибок |
-| `npm test -- --ci` | Jest (`jest-expo`) | **PASS** — 13 наборов, 214 тестов |
+| `npm test -- --ci` | Jest (`jest-expo`) | **PASS** — 15 наборов, 234 теста |
 | `npm run export:web` | веб-сборка (`web.output: single`) | **PASS** — `dist/web`, основной JS 1,1 МБ + общий 0,7 МБ |
 | `npm run bundle:android` | смоук-сборка нативного бандла | **PASS** — Hermes-байткод 3,4 МБ |
 | `npm run bundle:ios` | смоук-сборка нативного бандла | **PASS** — Hermes-байткод 3,4 МБ |

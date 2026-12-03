@@ -75,19 +75,37 @@ export function evaluateProgram(program: Program, a: FitAnswers): ProgramFit {
 export interface FitResult {
   good: ProgramFit[];
   maybe: ProgramFit[];
+  /** Набор «Скоро» при вердикте good или maybe: подходят, но заявку сейчас отправить нельзя. Вердикт не меняется. */
+  soon: ProgramFit[];
   no: ProgramFit[];
 }
 
 /**
- * Группирует программы по вердикту: «подходит», «возможно», «пока нет».
+ * Группирует программы: «подходит», «возможно», «скоро откроются», «пока нет».
  * Ничего не скрывается; программа с закрытым набором попадает не выше «возможно» (см. evaluateProgram).
+ * Набор «Скоро» при вердикте good/maybe уходит в отдельную группу soon (вердикт тот же); при «пока нет» — остаётся в no.
  * Порядок внутри группы — как во входном списке.
  */
 export function evaluateAll(programs: readonly Program[], a: FitAnswers): FitResult {
-  const result: FitResult = { good: [], maybe: [], no: [] };
+  const result: FitResult = { good: [], maybe: [], soon: [], no: [] };
   for (const p of programs) {
     const fit = evaluateProgram(p, a);
-    result[fit.verdict].push(fit);
+    if (p.recruitment === 'soon' && fit.verdict !== 'no') result.soon.push(fit);
+    else result[fit.verdict].push(fit);
   }
   return result;
+}
+
+/** Главная кнопка экрана программы: подбор не пройден → «Подхожу ли я?»; набор «Скоро» → «Сообщить, когда откроется». */
+export type ProgramAction = 'fit' | 'apply' | 'notify' | 'contact';
+export function programAction(verdict: Verdict | null, recruitment: Program['recruitment']): ProgramAction {
+  if (verdict === null) return 'fit';
+  if (verdict === 'no' || recruitment === 'closed') return 'contact';
+  if (recruitment === 'soon') return 'notify';
+  return 'apply';
+}
+
+/** Можно ли открыть форму заявки: при наборе «Скоро» и закрытом — нет. */
+export function canApply(recruitment: Program['recruitment']): boolean {
+  return recruitment !== 'soon' && recruitment !== 'closed';
 }
