@@ -37,7 +37,8 @@ p { margin: 0; }
 .wrap { flex-wrap: wrap; }
 .pad { padding: 0 var(--size-gutter); }
 .grow { flex: 1; min-width: 0; }
-.scroll-x { display: flex; gap: 12px; overflow-x: auto; padding: 0 var(--size-gutter) 4px; scrollbar-width: none; }
+/* flex: none — в колонке экрана ряд с overflow-x иначе сжимается по высоте почти до нуля (чипы каталога обрезались). */
+.scroll-x { display: flex; flex: none; gap: 12px; overflow-x: auto; padding: 0 var(--size-gutter) 4px; scrollbar-width: none; }
 .scroll-x::-webkit-scrollbar { display: none; }
 
 /* Телефонная рамка */

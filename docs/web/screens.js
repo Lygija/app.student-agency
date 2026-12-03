@@ -57,6 +57,19 @@
     { slug: 'teach', title: 'Учитель английского в Азии', dir: 'Учителя', acc: 'purple', flag: '🌏', country: 'Азия', term: '10–12 мес', age: '21–45 лет', lang: 'английский B2+', rec: 'open', fit: 'no', why: 'Нужен диплом о высшем образовании' }
   ];
   const prog = (slug) => PROGRAMS.find((p) => p.slug === slug) || PROGRAMS[0];
+  // Русские формы числа: plural(n, ['программа', 'программы', 'программ']).
+  const plural = (n, f) => { const a = n % 100, b = n % 10; return a > 10 && a < 20 ? f[2] : b === 1 ? f[0] : b >= 2 && b <= 4 ? f[1] : f[2]; };
+  // Группы результата подбора — как в приложении (apps/mobile, evaluateAll): «Скоро» с вердиктом good/maybe
+  // уходит в отдельную группу «Скоро откроются»; «Скоро» с «пока нет» остаётся в «Пока не подходит».
+  const fitGroups = () => ({
+    good: PROGRAMS.filter((p) => p.fit === 'good' && p.rec !== 'soon'),
+    maybe: PROGRAMS.filter((p) => p.fit === 'maybe' && p.rec !== 'soon'),
+    soon: PROGRAMS.filter((p) => p.rec === 'soon' && p.fit !== 'no'),
+    no: PROGRAMS.filter((p) => p.fit === 'no')
+  });
+  const fitTitle = () => { const n = fitGroups().good.length; return n ? `Вам ${n === 1 ? 'подходит' : 'подходят'} ${n} ${plural(n, ['программа', 'программы', 'программ'])}` : 'Подходящих программ пока нет'; };
+  // Число вопросов берётся из QUESTIONS (объявлены ниже; функции вызываются после загрузки файла).
+  const questionsText = () => { const n = QUESTIONS.length; return `${n} ${plural(n, ['короткий вопрос', 'коротких вопроса', 'коротких вопросов'])}`; };
 
   // ---------- общие части ----------
   const status = () => '<div class="statusbar"><span class="tnum">9:41</span><span aria-hidden="true">●●● ▮</span></div>';
@@ -81,8 +94,8 @@
     const next = applied
       ? `<div class="card nextstep"><span class="overline">Ваша заявка</span><span class="h3">Летняя работа в США — у менеджера</span><p class="body-s muted">Менеджер изучает анкету и свяжется с вами по e-mail. Обычно — в течение рабочего дня.</p><button class="btn secondary m" data-go="application">Открыть заявку</button></div>`
       : s.fitted
-        ? `<div class="card nextstep"><span class="overline">Следующий шаг</span><span class="h3">Вам подходят 2 программы</span><p class="body-s muted">Посмотрите их и отправьте заявку — менеджер поможет с оформлением.</p><button class="btn primary m" data-go="fit-result">Посмотреть подборку</button></div>`
-        : `<div class="card nextstep"><span class="overline">С чего начать</span><span class="h3">Подберём программу за 2 минуты</span><p class="body-s muted">7 коротких вопросов — без регистрации. Покажем, что подходит, и объясним почему.</p><button class="btn primary m" data-go="fit:0">Подобрать программу</button></div>`;
+        ? `<div class="card nextstep"><span class="overline">Следующий шаг</span><span class="h3">${fitTitle()}</span><p class="body-s muted">Посмотрите их и отправьте заявку — менеджер поможет с оформлением.</p><button class="btn primary m" data-go="fit-result">Посмотреть подборку</button></div>`
+        : `<div class="card nextstep"><span class="overline">С чего начать</span><span class="h3">Подберём программу за 2 минуты</span><p class="body-s muted">${questionsText()} — без регистрации. Покажем, что подходит, и объясним почему.</p><button class="btn primary m" data-go="fit:0">Подобрать программу</button></div>`;
     return phone(`
       <div class="appbar"><div class="grow stack" style="--gap:2px"><span class="body-s muted">${s.user ? 'Здравствуйте, Аня' : 'Student Agency'}</span><span class="h1">Куда поедем?</span></div>
         <button class="iconbtn" data-go="${s.user ? 'notifications' : 'login'}" aria-label="Уведомления">${ic('bell')}${applied ? '<span class="dot"></span>' : ''}</button></div>
@@ -139,17 +152,22 @@
         <p class="caption muted" style="text-align:center">${s.user ? 'Ответы сохраняются в вашей анкете' : 'Без регистрации. Ответы хранятся только на вашем телефоне'}</p></div>`);
   };
 
-  S['fit-result'] = (s) => phone(`
+  S['fit-result'] = (s) => {
+    const g = fitGroups();
+    const sub = g.maybe.length ? ` Ещё ${g.maybe.length === 1 ? 'одна' : g.maybe.length} — если выполнить условия ниже.` : '';
+    const goodCard = (p) => `<button class="card row acc-${p.acc}" data-go="program:${p.slug}" style="--gap:12px;border:0;text-align:left;width:100%;color:inherit"><span class="dir-tile" style="width:56px;min-height:56px;padding:10px">${figure('var(--a-solid)')}</span><span class="grow stack" style="--gap:2px"><span class="label">${p.title}</span><span class="body-s muted">${p.flag} ${p.country} · ${p.term}</span></span>${ic('chev', 's muted')}</button>`;
+    const group = (key, title, items, card) => items.length ? `<p class="overline" data-group="${key}" style="margin-top:8px">${title} · ${items.length}</p>${items.map(card).join('')}` : '';
+    return phone(`
     ${appbar('Результат подбора', 'home')}
-    <div class="pad stack" style="--gap:6px"><h1 class="display">Вам подходят 2 программы</h1><p class="muted">По вашим ответам. Ещё одна — если подтянуть английский до B1.</p></div>
-    <div class="pad stack"><p class="overline">Подходит · 2</p>
-      ${PROGRAMS.filter((p) => p.fit === 'good').map((p) => `<button class="card row acc-${p.acc}" data-go="program:${p.slug}" style="--gap:12px;border:0;text-align:left;width:100%;color:inherit"><span class="dir-tile" style="width:56px;min-height:56px;padding:10px">${figure('var(--a-solid)')}</span><span class="grow stack" style="--gap:2px"><span class="label">${p.title}</span><span class="body-s muted">${p.flag} ${p.country} · ${p.term}</span></span>${ic('chev', 's muted')}</button>`).join('')}
-      <p class="overline" style="margin-top:8px">Возможно · 1</p>
-      ${PROGRAMS.filter((p) => p.fit === 'maybe').map((p) => `<button class="card stack" data-go="program:${p.slug}" style="--gap:6px;border:0;text-align:left;width:100%;color:inherit"><span class="label">${p.title}</span><span class="body-s warn">${p.why}</span></button>`).join('')}
-      <p class="overline" style="margin-top:8px">Пока не подходит · 1</p>
-      <div class="card stack" style="--gap:6px"><span class="label">Учитель английского в Азии</span><span class="body-s muted">Нужен диплом о высшем образовании</span></div></div>
+    <div class="pad stack" style="--gap:6px"><h1 class="display">${fitTitle()}</h1><p class="muted">По вашим ответам.${sub}</p></div>
+    <div class="pad stack">
+      ${group('good', 'Подходит', g.good, goodCard)}
+      ${group('maybe', 'Возможно', g.maybe, (p) => `<button class="card stack" data-go="program:${p.slug}" style="--gap:6px;border:0;text-align:left;width:100%;color:inherit"><span class="label">${p.title}</span><span class="body-s warn">${p.why}</span></button>`)}
+      ${group('soon', 'Скоро откроются', g.soon, (p) => `<button class="card stack" data-go="program:${p.slug}" style="--gap:6px;border:0;text-align:left;width:100%;color:inherit"><span class="label">${p.title}</span><span class="body-s muted">Набор ещё не открыт</span></button>`)}
+      ${group('no', 'Пока не подходит', g.no, (p) => `<div class="card stack" style="--gap:6px"><span class="label">${p.title}</span><span class="body-s muted">${p.why}</span></div>`)}</div>
     ${s.user ? '' : '<div class="pad"><div class="banner info">' + ic('shield', 's') + '<span>Войдите по e-mail, чтобы сохранить ответы и отправить заявку. Без входа ответы остаются только на этом телефоне.</span></div></div>'}
     <div class="sticky"><button class="btn primary block" data-go="${s.user ? 'program:hotel' : 'login:fit-result'}">${s.user ? 'Перейти к программе' : 'Сохранить ответы'}</button></div>`);
+  };
 
   S.login = () => phone(`
     ${appbar('', 'home')}
@@ -240,7 +258,7 @@
       ${appbar('Кабинет', null, `<button class="iconbtn" data-go="notifications" aria-label="Уведомления">${ic('bell')}${s.applied ? '<span class="dot"></span>' : ''}</button>`)}
       <div class="pad row" style="--gap:14px"><span class="avatar">А</span><div class="stack" style="--gap:2px"><span class="h3">Аня</span><span class="body-s muted">anya•••@example.com</span></div></div>
       ${s.applied ? `<div class="pad"><button class="card stack" data-go="application" style="--gap:6px;border:0;text-align:left;width:100%;color:inherit"><span class="overline">Заявка</span><span class="label">Сезон в отеле на море</span><span class="badge b-info">У менеджера</span></button></div>` : ''}
-      <div class="pad list">${[['doc', 'Моя анкета', '4 из 7 ответов', 'fit:0'], ['bell', 'Уведомления', '', 'notifications'], ['shield', 'Согласия', 'Обработка данных, новости', 'consent'], ['user', 'Мои данные', 'Скачать или удалить', ''], ['help', 'Помощь и вопросы', '', ''], ['headset', 'Связаться с менеджером', '', 'contact']].map(([i, t, d, g]) => `<button class="li" ${g ? `data-go="${g}"` : ''}>${ic(i)}<span class="grow stack" style="--gap:0"><span>${t}</span>${d ? `<span class="body-s muted">${d}</span>` : ''}</span>${ic('chev', 's muted')}</button>`).join('')}</div>
+      <div class="pad list">${[['doc', 'Моя анкета', `${QUESTIONS.length} из ${QUESTIONS.length} ответов`, 'fit:0'], ['bell', 'Уведомления', '', 'notifications'], ['shield', 'Согласия', 'Обработка данных, новости', 'consent'], ['user', 'Мои данные', 'Скачать или удалить', ''], ['help', 'Помощь и вопросы', '', ''], ['headset', 'Связаться с менеджером', '', 'contact']].map(([i, t, d, g]) => `<button class="li" ${g ? `data-go="${g}"` : ''}>${ic(i)}<span class="grow stack" style="--gap:0"><span>${t}</span>${d ? `<span class="body-s muted">${d}</span>` : ''}</span>${ic('chev', 's muted')}</button>`).join('')}</div>
       <div class="pad list"><button class="li">${ic('logout')}<span class="grow">Выйти</span></button></div>`, 'cabinet');
   };
 
@@ -278,7 +296,7 @@
 
   W.home = (s) => `${browser('app.example.com')}${topnav('home', s.user)}<div class="wide-body"><main class="wide-main">
     <div class="row between"><div class="stack" style="--gap:4px"><span class="muted">Student Agency</span><h1 class="display">Куда поедем?</h1></div></div>
-    <div class="card nextstep row" style="--gap:24px;padding:24px;flex-direction:row"><div class="grow stack" style="--gap:6px"><span class="overline">С чего начать</span><span class="h2">Подберём программу за 2 минуты</span><p class="muted">7 коротких вопросов — без регистрации. Покажем, что подходит, и объясним почему.</p></div><button class="btn primary">Подобрать программу</button></div>
+    <div class="card nextstep row" style="--gap:24px;padding:24px;flex-direction:row"><div class="grow stack" style="--gap:6px"><span class="overline">С чего начать</span><span class="h2">Подберём программу за 2 минуты</span><p class="muted">${questionsText()} — без регистрации. Покажем, что подходит, и объясним почему.</p></div><button class="btn primary">Подобрать программу</button></div>
     <div class="stack" style="--gap:12px"><p class="overline">Направления</p><div class="row" style="--gap:12px">${DIRS.map((d) => `<button class="dir-tile acc-${d.acc}" style="width:auto;flex:1">${figure('var(--a-solid)')}${d.title}</button>`).join('')}</div></div>
     <div class="stack" style="--gap:12px"><p class="overline">Популярные программы</p><div class="grid3">${PROGRAMS.slice(0, 3).map((p) => pcard(p, s)).join('')}</div></div>
   </main></div>`;
