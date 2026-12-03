@@ -1,6 +1,6 @@
 import { ProgramSchema, type FitAnswers, type Program } from '@/data/schemas';
 import { programs } from '@/data/mock/fixtures';
-import { canApply, evaluateAll, evaluateProgram, programAction } from '../fit';
+import { canApply, evaluateAll, evaluateProgram, programAction, resultNotice, type ProgramFit } from '../fit';
 
 const base: Program = ProgramSchema.parse({
   slug: 'test-program',
@@ -180,5 +180,27 @@ describe('кнопка экрана программы и доступ к фор
   });
   it('форма заявки закрыта для «Скоро» и «закрыт», открыта для «открыт» и «лист ожидания»', () => {
     expect([canApply('open'), canApply('waitlist'), canApply('soon'), canApply('closed')]).toEqual([true, true, false, false]);
+  });
+});
+
+describe('resultNotice — пояснение при пустом «Подходит»', () => {
+  const f = (slug: string): ProgramFit => ({ program: { ...base, slug }, verdict: 'maybe', reasons: [] });
+  it('good пуст, maybe не пуст → мягкое пояснение с вариантами', () => {
+    expect(resultNotice({ good: [], maybe: [f('a')], soon: [] })).toBe('noneWithOptions');
+  });
+  it('good пуст, есть только soon → мягкое пояснение', () => {
+    expect(resultNotice({ good: [], maybe: [], soon: [f('a')] })).toBe('noneWithOptions');
+  });
+  it('пусто всё (good, maybe, soon) → старое «подходящих нет»', () => {
+    expect(resultNotice({ good: [], maybe: [], soon: [] })).toBe('none');
+  });
+  it('good не пуст → пояснения нет', () => {
+    expect(resultNotice({ good: [f('a')], maybe: [f('b')], soon: [f('c')] })).toBeNull();
+  });
+  it('вымышленные данные, 18–22 / очно / B1 / зима: «Подходит» пуст, «Возможно» 4, «Скоро» 1 → мягкое пояснение', () => {
+    const all = programs.map((p) => ProgramSchema.parse(p));
+    const r = evaluateAll(all, { age: '18-22', study: 'fulltime', english: 'b1', period: 'winter' });
+    expect([r.good.length, r.maybe.length, r.soon.length]).toEqual([0, 4, 1]);
+    expect(resultNotice(r)).toBe('noneWithOptions');
   });
 });

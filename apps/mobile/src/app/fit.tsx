@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useLoad } from '@/data/RepositoryProvider';
 import type { FitAnswers, FitQuestion } from '@/data/schemas';
-import { evaluateAll, type ProgramFit } from '@/domain/fit';
+import { evaluateAll, resultNotice, type ProgramFit } from '@/domain/fit';
 import { useFitAnswers } from '@/state/FitAnswersContext';
 import { fmt, strings } from '@/strings';
 import { useTheme } from '@/theme';
@@ -105,6 +105,8 @@ function Result({
   onPrograms: () => void;
 }) {
   const t = useTheme();
+  // Пояснение при пустом «Подходит»: мягче, если ниже есть «Возможно» или «Скоро откроются».
+  const notice = resultNotice(result);
   // «Скоро откроются» — ниже «Подходит» и «Возможно»; пустые группы не показываются.
   // Сообщение «подходящих нет» и счётчик «Подходит» — только по result.good (программы «Скоро» туда не входят).
   const groups: [key: keyof typeof result, title: string, items: ProgramFit[]][] = [
@@ -117,7 +119,7 @@ function Result({
     <Screen footer={<><Button label={S.toPrograms} onPress={onPrograms} /><Button kind="ghost" label={S.restart} onPress={onRestart} /></>}>
       <Text variant="h1" role="header">{S.resultTitle}</Text>
       <Text variant="body-s" color="text-secondary" testID="fit-disclaimer">{S.disclaimer}</Text>
-      {result.good.length === 0 ? <Text color="text-secondary">{S.resultNone}</Text> : null}
+      {notice ? <Text color="text-secondary" testID="fit-result-notice">{notice === 'noneWithOptions' ? S.resultNoneWithOptions : S.resultNone}</Text> : null}
       {groups.map(([key, title, items]) =>
         items.length === 0 ? null : (
           <View key={key} style={{ gap: t.space[3] }} testID={`fit-group-${key}`}>

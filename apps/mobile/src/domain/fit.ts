@@ -96,6 +96,18 @@ export function evaluateAll(programs: readonly Program[], a: FitAnswers): FitRes
   return result;
 }
 
+/**
+ * Пояснение над группами результата подбора, когда в «Подходит» пусто:
+ * - есть «Возможно» или «Скоро откроются» → 'noneWithOptions' (варианты ниже — обсудить с менеджером);
+ * - пусто во всех группах, кроме «Пока не подходит» → 'none';
+ * - «Подходит» не пусто → null (пояснения нет).
+ */
+export type ResultNotice = 'none' | 'noneWithOptions' | null;
+export function resultNotice(result: Pick<FitResult, 'good' | 'maybe' | 'soon'>): ResultNotice {
+  if (result.good.length > 0) return null;
+  return result.maybe.length > 0 || result.soon.length > 0 ? 'noneWithOptions' : 'none';
+}
+
 /** Главная кнопка экрана программы: подбор не пройден → «Подхожу ли я?»; набор «Скоро» → «Сообщить, когда откроется». */
 export type ProgramAction = 'fit' | 'apply' | 'notify' | 'contact';
 export function programAction(verdict: Verdict | null, recruitment: Program['recruitment']): ProgramAction {

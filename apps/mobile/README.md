@@ -70,6 +70,7 @@ src/
 scripts/generate-theme.mjs  tokens/tokens.json → src/theme/tokens.generated.ts (+ --check)
 scripts/web-smoke.cjs       смоук-тест веб-сборки в Chromium
 scripts/web-smoke-soon.cjs  смоук набора «Скоро» на 360 и 390 px: до и после подбора, группа «Скоро откроются», прямой /apply
+scripts/web-smoke-empty.cjs пояснение при пустом «Подходит» (18–22 / очно / B1 / зима) на 360 и 390 px, светлая и тёмная
 ```
 
 ### Правила, которые держит код
@@ -118,7 +119,7 @@ npm run verify            # tokens:check + lint + typecheck + test
 | `npm run tokens:check` | тема совпадает с `tokens.json` | **PASS** — «tokens.generated.ts актуален» |
 | `npm run lint` (`expo lint`) | ESLint, `eslint-config-expo` + `no-console` | **PASS** — 0 ошибок, 0 предупреждений |
 | `npm run typecheck` (`tsc --noEmit`) | TypeScript strict | **PASS** — 0 ошибок |
-| `npm test -- --ci` | Jest (`jest-expo`) | **PASS** — 15 наборов, 234 теста |
+| `npm test -- --ci` | Jest (`jest-expo`) | **PASS** — 15 наборов, 240 тестов |
 | `npm run export:web` | веб-сборка (`web.output: single`) | **PASS** — `dist/web`, основной JS 1,1 МБ + общий 0,7 МБ |
 | `npm run bundle:android` | смоук-сборка нативного бандла | **PASS** — Hermes-байткод 3,4 МБ |
 | `npm run bundle:ios` | смоук-сборка нативного бандла | **PASS** — Hermes-байткод 3,4 МБ |
