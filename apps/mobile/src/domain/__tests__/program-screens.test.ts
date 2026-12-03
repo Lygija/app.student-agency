@@ -41,9 +41,10 @@ describe('экран результата подбора: группа «Ско�
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(s).toMatch(/items\.length === 0 \? null/);
   });
-  it('у карточек группы soon — пометка «Набор ещё не открыт»; «подходящих нет» — по result.good', () => {
+  it('у карточек группы soon — пометка «Набор ещё не открыт»; пояснение при пустом «Подходит» — через resultNotice', () => {
     expect(s).toMatch(/key === 'soon' \? <Text[^>]*>\{S\.soonNote\}/);
-    expect(s).toMatch(/result\.good\.length === 0 \? <Text[^>]*>\{S\.resultNone\}/);
+    expect(s).toMatch(/const notice = resultNotice\(result\)/);
+    expect(s).toMatch(/notice === 'noneWithOptions' \? S\.resultNoneWithOptions : S\.resultNone/);
     expect(strings.fit.soonNote).toBe('Набор ещё не открыт');
   });
 });
