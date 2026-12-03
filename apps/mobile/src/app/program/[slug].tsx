@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { useLoad } from '@/data/RepositoryProvider';
-import { evaluateProgram } from '@/domain/fit';
+import { evaluateProgram, programAction } from '@/domain/fit';
 import { useFitAnswers } from '@/state/FitAnswersContext';
 import { fmt, strings } from '@/strings';
 import { useTheme } from '@/theme';
@@ -15,6 +16,8 @@ export default function ProgramScreen() {
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { complete } = useFitAnswers();
+  // «Сообщить, когда откроется» в демо ничего не создаёт и не отправляет — только показывает пометку.
+  const [notified, setNotified] = useState(false);
   // getProgram сам отклоняет некорректный slug (возвращает null).
   const { state, retry } = useLoad(async (repo) => {
     const program = await repo.getProgram(String(slug ?? ''));
@@ -29,6 +32,7 @@ export default function ProgramScreen() {
   if (!p) return <Screen>{back}<Text variant="h2" role="header">{S.notFound}</Text></Screen>;
 
   const fit = complete ? evaluateProgram(p, complete) : null;
+  const action = programAction(fit ? fit.verdict : null, p.recruitment);
   const acc = t.accent(direction?.accent ?? 'blue');
   const facts: [string, string][] = [
     [S.facts.country, `${p.flag} ${p.country}`],
@@ -40,12 +44,23 @@ export default function ProgramScreen() {
   return (
     <Screen
       footer={
-        fit && fit.verdict !== 'no' && p.recruitment !== 'closed' ? (
+        action === 'apply' ? (
           <>
             <Button label={strings.apply.submit} onPress={() => router.push({ pathname: '/apply/[slug]', params: { slug: p.slug } })} testID="program-apply" />
             <Button kind="ghost" label={S.ctaContact} onPress={() => router.push('/contact')} />
           </>
-        ) : fit ? (
+        ) : action === 'notify' ? (
+          <>
+            {notified ? (
+              <View accessibilityRole="alert" testID="program-notify-done" style={{ padding: t.space[3], borderRadius: t.radius.md, backgroundColor: t.color['primary-soft'] }}>
+                <Text variant="body-s">{S.notifySoonDone}</Text>
+              </View>
+            ) : (
+              <Button label={S.notifySoon} icon="bell" onPress={() => setNotified(true)} testID="program-notify" />
+            )}
+            <Button kind="ghost" label={S.ctaContact} onPress={() => router.push('/contact')} />
+          </>
+        ) : action === 'contact' ? (
           <Button label={S.ctaContact} icon="headset" onPress={() => router.push('/contact')} />
         ) : (
           <>

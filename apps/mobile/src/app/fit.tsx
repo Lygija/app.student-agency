@@ -105,26 +105,34 @@ function Result({
   onPrograms: () => void;
 }) {
   const t = useTheme();
-  const groups: [string, ProgramFit[]][] = [
-    [S.groupGood, result.good],
-    [S.groupMaybe, result.maybe],
-    [S.groupNo, result.no],
+  // «Скоро откроются» — ниже «Подходит» и «Возможно»; пустые группы не показываются.
+  // Сообщение «подходящих нет» и счётчик «Подходит» — только по result.good (программы «Скоро» туда не входят).
+  const groups: [key: keyof typeof result, title: string, items: ProgramFit[]][] = [
+    ['good', S.groupGood, result.good],
+    ['maybe', S.groupMaybe, result.maybe],
+    ['soon', S.groupSoon, result.soon],
+    ['no', S.groupNo, result.no],
   ];
   return (
     <Screen footer={<><Button label={S.toPrograms} onPress={onPrograms} /><Button kind="ghost" label={S.restart} onPress={onRestart} /></>}>
       <Text variant="h1" role="header">{S.resultTitle}</Text>
       <Text variant="body-s" color="text-secondary" testID="fit-disclaimer">{S.disclaimer}</Text>
       {result.good.length === 0 ? <Text color="text-secondary">{S.resultNone}</Text> : null}
-      {groups.map(([title, items]) =>
+      {groups.map(([key, title, items]) =>
         items.length === 0 ? null : (
-          <View key={title} style={{ gap: t.space[3] }}>
+          <View key={key} style={{ gap: t.space[3] }} testID={`fit-group-${key}`}>
             <Text variant="overline" color="text-secondary">{`${title} · ${items.length}`}</Text>
             {items.map(({ program, verdict, reasons }) => (
-              <Card key={program.slug} onPress={() => onOpen(program.slug)} accessibilityLabel={`${program.title}. ${strings.verdict[verdict]}`}>
+              <Card
+                key={program.slug}
+                onPress={() => onOpen(program.slug)}
+                accessibilityLabel={`${program.title}. ${strings.verdict[verdict]}${key === 'soon' ? `. ${S.soonNote}` : ''}`}
+              >
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
                   <Text variant="label" style={{ flex: 1 }}>{program.title}</Text>
                   <VerdictBadge verdict={verdict} />
                 </View>
+                {key === 'soon' ? <Text variant="body-s" color="text-secondary" testID="fit-soon-note">{S.soonNote}</Text> : null}
                 {reasons.map((r) => (
                   <Text key={r.code} variant="body-s" color={verdict === 'no' ? 'danger' : 'warning'}>{reasonText(r)}</Text>
                 ))}

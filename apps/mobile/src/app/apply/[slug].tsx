@@ -2,6 +2,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useLoad } from '@/data/RepositoryProvider';
+import { canApply } from '@/domain/fit';
 import type { FitAnswers } from '@/data/schemas';
 import { maskEmail, useApp } from '@/services/ServicesProvider';
 import { ContactMethod, Phone } from '@/services/types';
@@ -40,8 +41,13 @@ export default function ApplyScreen() {
   const [busy, setBusy] = useState(false);
   const [key] = useState(newKey);
 
-  if (!session) return <Redirect href={{ pathname: '/login', params: { next: `/apply/${String(slug ?? '')}` } }} />;
+  // Набор «Скоро» или закрыт — формы нет, возвращаем на экран программы (и без входа: сначала узнаём программу).
+  if (state.status === 'ready' && state.data.program && !canApply(state.data.program.recruitment)) {
+    return <Redirect href={{ pathname: '/program/[slug]', params: { slug: state.data.program.slug } }} />;
+  }
   const back = <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/programs'))} />;
+  if (!session && state.status === 'loading') return <Screen>{back}<LoadState status="loading" onRetry={retry} /></Screen>;
+  if (!session) return <Redirect href={{ pathname: '/login', params: { next: `/apply/${String(slug ?? '')}` } }} />;
   if (state.status !== 'ready') return <Screen>{back}<LoadState status={state.status} offline={state.status === 'error' && state.offline} onRetry={retry} /></Screen>;
   const { program, questions } = state.data;
   if (!program) return <Screen>{back}<Text variant="h2" role="header">{strings.program.notFound}</Text></Screen>;

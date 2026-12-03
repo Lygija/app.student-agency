@@ -25,3 +25,14 @@ describe('строки интерфейса', () => {
     expect(all.filter((s) => informal.test(s))).toEqual([]);
   });
 });
+
+describe('строки набора «Скоро»', () => {
+  it('группа, пометка и кнопка — точные тексты', () => {
+    expect(strings.fit.groupSoon).toBe('Скоро откроются');
+    expect(strings.fit.soonNote).toBe('Набор ещё не открыт');
+    expect(strings.program.notifySoon).toBe('Сообщить, когда откроется');
+  });
+  it('пометка после нажатия честно говорит, что в демо ничего не отправляется', () => {
+    expect(strings.program.notifySoonDone).toMatch(/В демо напоминание не создаётся и никуда не отправляется/);
+  });
+});
