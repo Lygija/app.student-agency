@@ -70,7 +70,10 @@
     return normText(query).split(' ').filter(Boolean).every((w) => hay.includes(w));
   };
   const chipButtons = () => CATALOG_CHIPS.map(([id, label]) => `<button class="chip" type="button" data-chip="${id}" aria-pressed="false"><span class="chip-check">${ic('check', 's')}</span>${label}</button>`).join('');
-  const catalogEmpty = (padded) => `<div class="${padded ? 'pad ' : ''}stack" data-catalog-empty style="display:none;--gap:10px"><p class="muted" role="status">Ничего не найдено</p><button class="btn secondary m" type="button" data-catalog-reset>Сбросить</button></div>`;
+  const catalogEmpty = (padded) => `<div class="${padded ? 'pad ' : ''}stack" data-catalog-empty style="display:none;--gap:10px"><p class="muted" role="status" data-catalog-empty-text>Ничего не найдено</p><button class="btn secondary m" type="button" data-catalog-reset>Сбросить</button></div>`;
+  // Текст пустой выдачи: если включён чип, под который в данных нет ни одной программы (сейчас «Без английского»),
+  // честнее сказать «Таких программ пока нет»; иначе (поиск, сочетание чипов) — «Ничего не найдено».
+  const catalogEmptyText = (chips) => (chips.some((c) => !PROGRAMS.some((p) => (p.tags || []).includes(c))) ? 'Таких программ пока нет' : 'Ничего не найдено');
   const catalogReset = `<button class="btn ghost" type="button" data-catalog-reset data-catalog-reset-top style="display:none">Сбросить</button>`;
   // Русские формы числа: plural(n, ['программа', 'программы', 'программ']).
   const plural = (n, f) => { const a = n % 100, b = n % 10; return a > 10 && a < 20 ? f[2] : b === 1 ? f[0] : b >= 2 && b <= 4 ? f[1] : f[2]; };
@@ -357,7 +360,8 @@
       if (ok) shown += 1;
     });
     root.querySelectorAll('[data-catalog-empty]').forEach((e) => { e.style.display = shown ? 'none' : ''; });
-    // Своё сообщение поиска прототипа скрываем: пустой результат показывает блок «Ничего не найдено» с «Сбросить».
+    if (!shown) root.querySelectorAll('[data-catalog-empty-text]').forEach((e) => { e.textContent = catalogEmptyText(chips); });
+    // Своё сообщение поиска прототипа скрываем: пустой результат показывает наш блок с текстом и «Сбросить».
     root.querySelectorAll('[data-testid="catalog-empty"]').forEach((e) => { e.style.display = 'none'; });
     const active = chips.length > 0 || query.trim() !== '';
     root.querySelectorAll('[data-catalog-reset-top]').forEach((b) => { b.style.display = active ? '' : 'none'; });
