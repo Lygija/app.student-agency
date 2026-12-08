@@ -51,12 +51,27 @@
   const FIT = { good: ['b-good', 'Подходит'], maybe: ['b-maybe', 'Возможно'], no: ['b-no', 'Пока нет'] };
   const REC = { open: ['b-good', 'Набор открыт'], soon: ['b-info', 'Скоро'], wait: ['b-neutral', 'Лист ожидания'] };
   const PROGRAMS = [
-    { slug: 'hotel', title: 'Сезон в отеле на море', dir: 'Отели и курорты', acc: 'amber', flag: '🇹🇷', country: 'Турция', term: '3–6 мес', age: '18–35 лет', lang: 'английский A2+', rec: 'open', fit: 'good' },
-    { slug: 'summer', title: 'Летняя работа в США для студентов', dir: 'Летняя работа', acc: 'blue', flag: '🇺🇸', country: 'США', term: 'лето, 3–4 мес', age: 'студенты 18–28', lang: 'английский B1+', rec: 'open', fit: 'maybe', why: 'Нужен английский B1 — у вас A2' },
-    { slug: 'camp', title: 'Вожатый в летнем лагере', dir: 'Лагеря', acc: 'lime', flag: '🇺🇸', country: 'США', term: 'лето, 2–3 мес', age: '18–30 лет', lang: 'английский B1+', rec: 'soon', fit: 'good' },
-    { slug: 'teach', title: 'Учитель английского в Азии', dir: 'Учителя', acc: 'purple', flag: '🌏', country: 'Азия', term: '10–12 мес', age: '21–45 лет', lang: 'английский B2+', rec: 'open', fit: 'no', why: 'Нужен диплом о высшем образовании' }
+    { slug: 'hotel', title: 'Сезон в отеле на море', dir: 'Отели и курорты', acc: 'amber', flag: '🇹🇷', country: 'Турция', term: '3–6 мес', age: '18–35 лет', lang: 'английский A2+', rec: 'open', fit: 'good', tags: [] },
+    { slug: 'summer', title: 'Летняя работа в США для студентов', dir: 'Летняя работа', acc: 'blue', flag: '🇺🇸', country: 'США', term: 'лето, 3–4 мес', age: 'студенты 18–28', lang: 'английский B1+', rec: 'open', fit: 'maybe', why: 'Нужен английский B1 — у вас A2', tags: ['student', 'summer'] },
+    { slug: 'camp', title: 'Вожатый в летнем лагере', dir: 'Лагеря', acc: 'lime', flag: '🇺🇸', country: 'США', term: 'лето, 2–3 мес', age: '18–30 лет', lang: 'английский B1+', rec: 'soon', fit: 'good', tags: ['summer'] },
+    { slug: 'teach', title: 'Учитель английского в Азии', dir: 'Учителя', acc: 'purple', flag: '🌏', country: 'Азия', term: '10–12 мес', age: '21–45 лет', lang: 'английский B2+', rec: 'open', fit: 'no', why: 'Нужен диплом о высшем образовании', tags: ['year-round'] }
   ];
   const prog = (slug) => PROGRAMS.find((p) => p.slug === slug) || PROGRAMS[0];
+
+  // ---------- каталог: быстрые фильтры ----------
+  // Признаки — теги в PROGRAMS (согласованы с полями age/term/lang карточки): student — «студенты» в возрасте,
+  // summer — «лето» в сроке, year-round — срок 10–12 мес, no-english — английский не нужен (сейчас таких программ нет).
+  const CATALOG_CHIPS = [['student', 'Для студентов'], ['summer', 'Летом'], ['no-english', 'Без английского'], ['year-round', 'Круглый год']];
+  const normText = (v) => v.toLocaleLowerCase('ru').replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+  // Несколько чипов — пересечение; поиск по названию и стране (как поле поиска прототипа) — вместе с чипами.
+  const catalogMatch = (p, chips, query) => {
+    if (!chips.every((c) => (p.tags || []).includes(c))) return false;
+    const hay = normText(p.title + ' ' + p.country);
+    return normText(query).split(' ').filter(Boolean).every((w) => hay.includes(w));
+  };
+  const chipButtons = () => CATALOG_CHIPS.map(([id, label]) => `<button class="chip" type="button" data-chip="${id}" aria-pressed="false"><span class="chip-check">${ic('check', 's')}</span>${label}</button>`).join('');
+  const catalogEmpty = (padded) => `<div class="${padded ? 'pad ' : ''}stack" data-catalog-empty style="display:none;--gap:10px"><p class="muted" role="status">Ничего не найдено</p><button class="btn secondary m" type="button" data-catalog-reset>Сбросить</button></div>`;
+  const catalogReset = `<button class="btn ghost" type="button" data-catalog-reset data-catalog-reset-top style="display:none">Сбросить</button>`;
   // Русские формы числа: plural(n, ['программа', 'программы', 'программ']).
   const plural = (n, f) => { const a = n % 100, b = n % 10; return a > 10 && a < 20 ? f[2] : b === 1 ? f[0] : b >= 2 && b <= 4 ? f[1] : f[2]; };
   // Группы результата подбора — как в приложении (apps/mobile, evaluateAll): «Скоро» с вердиктом good/maybe
@@ -108,10 +123,11 @@
   };
 
   S.catalog = (s) => phone(`
-    ${appbar('Программы', null, `<button class="iconbtn" aria-label="Фильтры">${ic('filter')}</button>`)}
+    ${appbar('Программы', null, catalogReset)}
     <div class="pad"><div class="input row" style="--gap:10px">${ic('search', 's')}<span class="muted">Страна, работа, программа…</span></div></div>
-    <div class="scroll-x"><button class="chip on">${ic('check', 's')}Для студентов</button><button class="chip">Летом</button><button class="chip">Без английского</button><button class="chip">Круглый год</button></div>
-    <div class="pad stack">${PROGRAMS.map((p) => pcard(p, s)).join('')}</div>`, 'catalog');
+    <div class="scroll-x" data-catalog-chips>${chipButtons()}</div>
+    <div class="pad stack">${PROGRAMS.map((p) => pcard(p, s)).join('')}</div>
+    ${catalogEmpty(true)}`, 'catalog');
 
   S.program = (s, slug) => {
     const p = prog(slug || s.slug);
@@ -321,9 +337,50 @@
         <div class="card stack" style="--gap:8px"><span class="overline">Нужна помощь?</span><button class="btn secondary block">${ic('chat', 's')}Спросить Виту</button><button class="btn secondary block">${ic('headset', 's')}Связаться с менеджером</button></div></div></div></main></div>`;
 
   W.tablet = (s) => `<div class="wide-body"><nav class="rail" aria-label="Разделы">${[['home', 'home', 'Главная'], ['catalog', 'compass', 'Программы', 1], ['vita', 'chat', 'Вита'], ['cabinet', 'user', 'Кабинет']].map(([r, i, t, on]) => `<button class="tab${on ? ' on' : ''}">${ic(i)}${t}</button>`).join('')}</nav>
-    <main class="wide-main" style="padding:24px"><h1 class="h1">Программы</h1><div class="input row" style="--gap:10px">${ic('search', 's')}<span class="muted">Страна, работа, программа…</span></div>
-    <div class="row wrap"><button class="chip on">${ic('check', 's')}Для студентов</button><button class="chip">Летом</button><button class="chip">Без английского</button></div>
-    <div class="grid2">${PROGRAMS.map((p) => pcard(p, s)).join('')}</div></main></div>`;
+    <main class="wide-main" style="padding:24px"><div class="row between"><h1 class="h1">Программы</h1>${catalogReset}</div><div class="input row" style="--gap:10px">${ic('search', 's')}<span class="muted">Страна, работа, программа…</span></div>
+    <div class="row wrap" data-catalog-chips>${chipButtons()}</div>
+    <div class="grid2">${PROGRAMS.map((p) => pcard(p, s)).join('')}</div>${catalogEmpty(false)}</main></div>`;
 
-  global.SA = { S, W, PROGRAMS, QUESTIONS, ic };
+  // Одна логика для телефона (S.catalog, в т. ч. «Нет связи») и планшета/десктопа (W.tablet): делегирование событий,
+  // поэтому работает после любой перерисовки. Поле поиска, если страница его подставила (прототип), учитывается вместе с чипами;
+  // наш обработчик всплытия срабатывает после обработчика самого поля и выставляет итоговую выдачу.
+  const catalogRoot = (el) => { const r = el && el.closest && el.closest('.screen, .wide-main'); return r && r.querySelector('[data-catalog-chips]') ? r : null; };
+  function applyCatalog(root) {
+    const chips = [...root.querySelectorAll('[data-chip].on')].map((b) => b.getAttribute('data-chip'));
+    const field = root.querySelector('.input input');
+    const query = field ? field.value : '';
+    let shown = 0;
+    root.querySelectorAll('.pcard[data-go^="program:"]').forEach((card) => {
+      const p = PROGRAMS.find((x) => 'program:' + x.slug === card.getAttribute('data-go'));
+      const ok = !p || catalogMatch(p, chips, query);
+      card.style.display = ok ? '' : 'none';
+      if (ok) shown += 1;
+    });
+    root.querySelectorAll('[data-catalog-empty]').forEach((e) => { e.style.display = shown ? 'none' : ''; });
+    // Своё сообщение поиска прототипа скрываем: пустой результат показывает блок «Ничего не найдено» с «Сбросить».
+    root.querySelectorAll('[data-testid="catalog-empty"]').forEach((e) => { e.style.display = 'none'; });
+    const active = chips.length > 0 || query.trim() !== '';
+    root.querySelectorAll('[data-catalog-reset-top]').forEach((b) => { b.style.display = active ? '' : 'none'; });
+  }
+  if (global.document) {
+    global.document.addEventListener('click', (e) => {
+      const chip = e.target.closest && e.target.closest('[data-chip]');
+      const reset = !chip && e.target.closest && e.target.closest('[data-catalog-reset]');
+      const root = catalogRoot(chip || reset);
+      if (!root) return;
+      if (chip) {
+        const on = !chip.classList.contains('on');
+        chip.classList.toggle('on', on);
+        chip.setAttribute('aria-pressed', String(on));
+      } else {
+        root.querySelectorAll('[data-chip].on').forEach((b) => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });
+        const field = root.querySelector('.input input');
+        if (field) field.value = '';
+      }
+      applyCatalog(root);
+    });
+    global.document.addEventListener('input', (e) => { const root = catalogRoot(e.target); if (root) applyCatalog(root); });
+  }
+
+  global.SA = { S, W, PROGRAMS, QUESTIONS, ic, catalogMatch, CATALOG_CHIPS };
 })(window);

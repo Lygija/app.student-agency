@@ -84,6 +84,8 @@ svg.i.s { width: 20px; height: 20px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: var(--radius-sm); background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--border-strong); font: var(--type-label); font-size: 14px; white-space: nowrap; color: var(--text); border: 0; cursor: pointer; }
 .chip.on { background: var(--primary-soft); color: var(--primary); box-shadow: inset 0 0 0 1.5px var(--primary); }
+.chip .chip-check { display: inline-flex; }
+.chip:not(.on) .chip-check { display: none; }
 .tag { display: inline-flex; padding: 3px 8px; border-radius: 6px; font: var(--type-overline); letter-spacing: var(--type-overline-tracking); text-transform: uppercase; }
 
 /* Направления */
