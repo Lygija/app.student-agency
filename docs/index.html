@@ -8,8 +8,33 @@
 <link rel="stylesheet" href="web/tokens.css">
 <link rel="stylesheet" href="web/ui.css">
 <style>
-  main { max-width: 1040px; margin: 0 auto; padding: 40px 16px 64px; display: flex; flex-direction: column; gap: 40px; }
-  .hero { display: flex; flex-direction: column; gap: 12px; }
+  /* Макет главной (шаблон): только токены и классы ui.css; данные вымышленные, ничего не отправляется. */
+  html { scroll-behavior: smooth; }
+  body { margin: 0; }
+  .wrap-w { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+  /* Шапка не липкая: сверху уже закреплена плашка «Демо». */
+  .site-head { background: var(--surface); border-bottom: 1px solid var(--border); }
+  .site-head .bar { display: flex; align-items: center; gap: 12px; min-height: 64px; flex-wrap: wrap; }
+  .site-head .logo { margin-right: 0; }
+  .site-nav { display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; }
+  .site-nav::-webkit-scrollbar { display: none; }
+  .site-nav a { font: var(--type-label); color: var(--text-secondary); text-decoration: none; white-space: nowrap; padding: 12px 0; }
+  .site-nav a:hover, .site-nav a:focus-visible { color: var(--primary); }
+  .head-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  /* main.wrap-w: иначе горизонтальные поля .wrap-w перебивают вертикальные отступы main. */
+  main.wrap-w { display: flex; flex-direction: column; gap: 56px; padding-top: 32px; padding-bottom: 64px; }
+  section { scroll-margin-top: 72px; }
+  .hero { display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
+  .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .progs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .progs a { text-decoration: none; color: inherit; }
+  .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; counter-reset: how; }
+  .how .card { display: flex; flex-direction: column; gap: 8px; }
+  .how .num { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary); font: var(--type-label); }
+  .form-card { display: flex; flex-direction: column; gap: 16px; max-width: 640px; }
+  select.input { appearance: auto; }
+  .contacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .contacts .card { display: flex; flex-direction: column; gap: 4px; }
   .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
   .links a { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 8px; }
   .links a:hover .h3 { color: var(--primary); }
@@ -18,44 +43,133 @@
   .sw i { display: block; height: 56px; }
   .sw span { display: block; padding: 8px 10px; font: var(--type-caption); }
   .type > * { margin: 0; }
-  footer { font: var(--type-body-s); color: var(--text-secondary); border-top: 1px solid var(--border); padding-top: 16px; }
+  .stub { font: var(--type-caption); color: var(--text-secondary); }
+  footer { font: var(--type-body-s); color: var(--text-secondary); border-top: 1px solid var(--border); padding: 16px 0 32px; }
+  @media (max-width: 640px) {
+    .site-nav { order: 3; width: 100%; padding-bottom: 4px; }
+    .head-actions .btn.primary { display: none; }
+    main.wrap-w { gap: 44px; padding-top: 24px; }
+    .hero-cta .btn { flex: 1 1 100%; }
+  }
 </style>
 </head>
 <body>
 <div class="demo-banner" role="note" aria-label="Демонстрационная версия"><b>Демо</b><span>Вымышленные данные. Это не работающий сервис и не предложение услуг.</span></div>
-<main>
-  <header class="hero">
-    <div class="row between wrap"><span class="logo"><svg class="figure" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="7" r="5" fill="var(--accent-blue-solid)"/><path d="M6 30c0-9 4-15 10-15s10 6 10 15z" fill="var(--accent-blue-solid)"/></svg>Student Agency</span>
-      <div class="row"><button class="chip" data-theme-set="light">Светлая</button><button class="chip" data-theme-set="dark">Тёмная</button></div></div>
-    <span class="overline">Концепция приложения · не продукт · 2026-11-30</span>
-    <h1 class="display">Работа и стажировки за рубежом — в одном приложении</h1>
-    <p class="muted">Подбор программы, консультация с ИИ-помощником Витой, заявка и её статус. Android, iOS и веб. Здесь — дизайн-система, макеты и кликабельный прототип. Все данные вымышленные.</p>
-  </header>
 
-  <section class="links" aria-label="Материалы">
-    <a class="card" href="prototype/index.html"><span class="overline">Попробовать</span><span class="h3">Кликабельный прототип</span><span class="body-s muted">Подбор без регистрации → вход по коду → заявка → статус; Вита и путь к менеджеру.</span></a>
-    <a class="card" href="mockups/index.html"><span class="overline">Посмотреть</span><span class="h3">Макеты</span><span class="body-s muted">Телефон, планшет, компьютер; светлая и тёмная темы.</span></a>
-    <a class="card" href="directions/index.html"><span class="overline">Выбрать</span><span class="h3">Визуальные направления</span><span class="body-s muted">Одна главная — три характера: ясный, яркий, спокойный.</span></a>
+<header class="site-head">
+  <div class="wrap-w bar">
+    <span class="logo"><svg class="figure" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="7" r="5" fill="var(--accent-blue-solid)"/><path d="M6 30c0-9 4-15 10-15s10 6 10 15z" fill="var(--accent-blue-solid)"/></svg>Student Agency</span>
+    <nav class="site-nav" aria-label="Разделы страницы">
+      <a href="#programs">Программы</a><a href="#how">Как это работает</a><a href="#apply">Заявка</a><a href="#contacts">Контакты</a>
+    </nav>
+    <div class="head-actions">
+      <button class="chip" type="button" data-theme-set="light">Светлая</button><button class="chip" type="button" data-theme-set="dark">Тёмная</button>
+      <a class="btn primary m" href="prototype/index.html">Подобрать программу</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap-w">
+  <section class="hero" aria-labelledby="hero-title">
+    <span class="overline">Макет главной · шаблон · данные вымышленные</span>
+    <h1 class="display" id="hero-title">Работа и стажировки за рубежом</h1>
+    <p class="muted">Подберите программу по нескольким вопросам — без регистрации. Менеджер поможет с заявкой и оформлением.</p>
+    <div class="hero-cta">
+      <a class="btn primary" href="prototype/index.html">Подобрать программу</a>
+      <a class="btn secondary" href="#programs">Смотреть программы</a>
+    </div>
   </section>
 
-  <section class="stack" style="--gap:14px">
-    <h2 class="h2">Цвет</h2>
+  <section class="stack" id="programs" style="--gap:16px" aria-labelledby="programs-title">
+    <h2 class="h2" id="programs-title">Программы</h2>
+    <p class="muted">Примеры направлений. Стоимость и условия расскажет менеджер.</p>
+    <div class="progs" id="progs"></div>
+  </section>
+
+  <section class="stack" id="how" style="--gap:16px" aria-labelledby="how-title">
+    <h2 class="h2" id="how-title">Как это работает</h2>
+    <ol class="how" style="list-style:none;margin:0;padding:0">
+      <li class="card"><span class="num">1</span><span class="h3">Подбор</span><span class="body-s muted">Несколько вопросов о возрасте, учёбе, английском и сроках — без регистрации.</span></li>
+      <li class="card"><span class="num">2</span><span class="h3">Заявка</span><span class="body-s muted">Выбираете программу и отправляете заявку в приложении.</span></li>
+      <li class="card"><span class="num">3</span><span class="h3">Менеджер</span><span class="body-s muted">Менеджер связывается с вами и отвечает на вопросы по программе.</span></li>
+      <li class="card"><span class="num">4</span><span class="h3">Оформление и поездка</span><span class="body-s muted">Документы, собеседование и подготовка к поездке — вместе с менеджером.</span></li>
+    </ol>
+  </section>
+
+  <section class="stack" id="apply" style="--gap:16px" aria-labelledby="apply-title">
+    <h2 class="h2" id="apply-title">Оставить заявку</h2>
+    <form class="card form-card" id="stub-form" novalidate>
+      <div class="banner warn" role="note"><span><b>Демо:</b> форма ничего не отправляет. Не вводите личные данные.</span></div>
+      <div class="field"><label for="f-dir">Направление</label>
+        <select class="input" id="f-dir" name="direction"><option value="">Выберите направление</option></select></div>
+      <div class="field"><span class="label" id="f-when">Когда готовы поехать</span>
+        <div class="row wrap" role="group" aria-labelledby="f-when">
+          <button class="chip" type="button" data-when aria-pressed="false">Летом</button><button class="chip" type="button" data-when aria-pressed="false">Осенью или зимой</button><button class="chip" type="button" data-when aria-pressed="false">Пока не знаю</button>
+        </div></div>
+      <div class="field"><label for="f-q">Вопрос менеджеру</label>
+        <textarea class="input" id="f-q" name="question" maxlength="500" placeholder="Например, какие страны интересны"></textarea></div>
+      <button class="btn primary" type="submit">Отправить (демо)</button>
+      <div class="banner info" role="status" id="stub-done" style="display:none"><span>Демо: заявка не создана и никуда не отправлена. В приложении здесь будет настоящая отправка.</span></div>
+    </form>
+  </section>
+
+  <section class="stack" id="contacts" style="--gap:16px" aria-labelledby="contacts-title">
+    <h2 class="h2" id="contacts-title">Контакты</h2>
+    <p class="stub">Заглушки: настоящие контакты появятся после решения владельцев.</p>
+    <div class="contacts">
+      <div class="card"><span class="overline">E-mail</span><span class="label">manager@example.com</span><span class="stub">заглушка</span></div>
+      <div class="card"><span class="overline">Telegram</span><span class="label">@example</span><span class="stub">заглушка</span></div>
+      <div class="card"><span class="overline">Телефон</span><span class="label">Появится позже</span><span class="stub">заглушка</span></div>
+      <div class="card"><span class="overline">Офис</span><span class="label">Адрес появится позже</span><span class="stub">заглушка</span></div>
+    </div>
+  </section>
+
+  <section class="stack" style="--gap:16px" aria-labelledby="materials-title">
+    <h2 class="h2" id="materials-title">Материалы демо</h2>
+    <div class="links">
+      <a class="card" href="prototype/index.html"><span class="overline">Попробовать</span><span class="h3">Кликабельный прототип</span><span class="body-s muted">Подбор без регистрации → вход по коду → заявка → статус; Вита и путь к менеджеру.</span></a>
+      <a class="card" href="mockups/index.html"><span class="overline">Посмотреть</span><span class="h3">Макеты</span><span class="body-s muted">Телефон, планшет, компьютер; светлая и тёмная темы.</span></a>
+      <a class="card" href="directions/index.html"><span class="overline">Выбрать</span><span class="h3">Визуальные направления</span><span class="body-s muted">Одна главная — три характера: ясный, яркий, спокойный.</span></a>
+    </div>
+  </section>
+
+  <section class="stack" style="--gap:14px" aria-labelledby="color-title">
+    <h2 class="h2" id="color-title">Цвет</h2>
     <p class="muted">Синий логотипа — бренд; более глубокий синий — для кнопок и ссылок (контраст AA). Пять цветов логотипа — метки направлений. Зелёный, жёлтый и красный — только статусы.</p>
     <div class="sw" id="sw"></div>
   </section>
 
-  <section class="stack type" style="--gap:10px">
-    <h2 class="h2">Типографика</h2>
+  <section class="stack type" style="--gap:10px" aria-labelledby="type-title">
+    <h2 class="h2" id="type-title">Типографика</h2>
     <p class="display">Manrope 800 — заголовки</p>
     <p class="h2">Летняя работа в США, сезон в отеле, лагеря</p>
     <p>Inter 400 — основной текст. Кириллица и латиница одного рисунка: «Work and Travel» и «Летняя работа» стоят рядом без скачков.</p>
     <p class="caption muted">Inter 500 · подписи и бейджи · 12/16</p>
   </section>
-
-  <footer>Логотип и название Student Agency — товарные знаки агентства. Шрифты Manrope и Inter — SIL Open Font License 1.1. Лицензия на остальные материалы — по решению владельцев.</footer>
 </main>
+<footer><div class="wrap-w">Логотип и название Student Agency — товарные знаки агентства. Шрифты Manrope и Inter — SIL Open Font License 1.1. Лицензия на остальные материалы — по решению владельцев.</div></footer>
+<script src="web/screens.js"></script>
 <script>
 (function () {
+  // Программы — те же вымышленные данные, что в прототипе (window.SA.PROGRAMS). Цен нет.
+  const P = (window.SA && window.SA.PROGRAMS) || [];
+  const REC = { open: ['b-good', 'Набор открыт'], soon: ['b-info', 'Скоро'], wait: ['b-neutral', 'Лист ожидания'] };
+  const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  document.getElementById('progs').innerHTML = P.map((p) => `<a class="card pcard acc-${p.acc}" href="prototype/index.html" aria-label="${esc(p.title)}, ${esc(p.country)}, ${esc(p.term)}. ${REC[p.rec] ? REC[p.rec][1] : ''}">
+    <span class="tag acc" style="align-self:flex-start">${esc(p.dir)}</span>
+    <span class="h3">${esc(p.title)}</span>
+    <span class="facts">${esc(p.flag)} ${esc(p.country)} · ${esc(p.term)}</span>
+    ${REC[p.rec] ? `<span class="badge ${REC[p.rec][0]}" style="align-self:flex-start">${REC[p.rec][1]}</span>` : ''}</a>`).join('');
+  const dirs = [...new Set(P.map((p) => p.dir))];
+  document.getElementById('f-dir').insertAdjacentHTML('beforeend', dirs.map((d) => `<option>${esc(d)}</option>`).join(''));
+
+  // Форма-заглушка: без action и сетевых запросов — только сообщение на странице.
+  const form = document.getElementById('stub-form');
+  form.addEventListener('submit', (e) => { e.preventDefault(); document.getElementById('stub-done').style.display = ''; });
+  form.querySelectorAll('[data-when]').forEach((b) => b.addEventListener('click', () => {
+    form.querySelectorAll('[data-when]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+  }));
+
   const sw = [['primary', 'Действия'], ['brand-blue', 'Бренд'], ['accent-blue-solid', 'Летняя работа'], ['accent-amber-solid', 'Отели'], ['accent-lime-solid', 'Лагеря'], ['accent-purple-solid', 'Учителя'], ['accent-red-solid', 'Стажировки'], ['success', 'Подходит'], ['warning', 'Возможно'], ['danger', 'Пока нет'], ['text', 'Текст'], ['text-secondary', 'Вторичный текст']];
   document.getElementById('sw').innerHTML = sw.map(([v, t]) => `<div><i style="background:var(--${v})"></i><span>${t}<br><code>--${v}</code></span></div>`).join('');
   function setTheme(t) { document.documentElement.setAttribute('data-theme', t); document.querySelectorAll('[data-theme-set]').forEach((b) => b.classList.toggle('on', b.dataset.themeSet === t)); }
