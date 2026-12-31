@@ -156,6 +156,7 @@ export function PublicCabinet() {
 const vitaWeb = createVitaWeb();
 export function PublicVita() {
   const t=useTheme();
+  const [showInfo,setShowInfo]=useState(false);
   const [history,setHistory]=useState<VitaHistory|null>(null),[draft,setDraft]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[storageWarning,setStorageWarning]=useState(false);
   const current=useRef<VitaHistory|null>(null),active=useRef<AbortController|null>(null),scroll=useRef<ScrollViewInstance>(null),storage=useRef<ReturnType<typeof createVitaHistoryStore>|null>(null);
   const update=(value:VitaHistory)=>{current.current=value;setStorageWarning(!(storage.current?.save(value)??false));setHistory(value);};
@@ -184,7 +185,14 @@ export function PublicVita() {
     <TextInput testID="shell-vita-input" multiline numberOfLines={1} autoComplete="off" importantForAutofill="no" blurOnSubmit={true} value={draft} onChangeText={v=>setDraft(v.slice(0,2000))} editable={!!history&&!busy&&!history.pending} accessibilityLabel="Сообщение Вите" placeholder="Написать Вите…" placeholderTextColor={t.color['text-secondary']} maxFontSizeMultiplier={MAX_FONT_SCALE} onSubmitEditing={()=>{if(!disabled)void ask();}} style={[t.type('body'),{flex:1,minHeight:TOUCH_MIN,maxHeight:TOUCH_MIN*2,borderRadius:TOUCH_MIN/2,paddingHorizontal:16,paddingVertical:10,color:t.color.text,backgroundColor:t.color['surface-sunken'],borderWidth:1.5,borderColor:t.color['border-strong']}]}/>
     <Pressable testID="shell-vita-send" disabled={disabled} accessibilityRole="button" accessibilityLabel="Отправить сообщение" accessibilityState={{disabled}} onPress={()=>void ask()} style={{width:TOUCH_MIN,height:TOUCH_MIN,borderRadius:TOUCH_MIN/2,backgroundColor:disabled?t.color['surface-sunken']:t.color.primary,alignItems:'center',justifyContent:'center'}}><Icon name="send" size={20} color={disabled?t.color['text-secondary']:t.color['on-primary']}/></Pressable>
   </View>}>
-    <View style={{gap:2}}><Text variant="h1" role="header">Вита</Text><Text variant="body-s" color="text-secondary">ИИ-консультант Student Agency</Text><Text variant="caption" color="text-secondary">Версия в разработке. Переписка сохраняется в этом браузере. Не отправляйте документы и контакты.</Text>{storageWarning?<Text variant="caption" color="text-secondary">Постоянное хранилище недоступно: история может потеряться после закрытия страницы.</Text>:null}</View>
+    <View testID="shell-vita-header" style={{gap:2}}>
+      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:t.space[2]}}>
+        <View style={{flex:1,gap:2}}><Text variant="h1" role="header">Вита</Text><Text variant="body-s" color="text-secondary">ИИ-консультант Student Agency</Text></View>
+        <Pressable testID="shell-vita-info" accessibilityRole="button" accessibilityLabel="Информация о чате" accessibilityState={{expanded:showInfo}} onPress={()=>setShowInfo(v=>!v)} style={({pressed})=>({width:TOUCH_MIN,height:TOUCH_MIN,alignItems:'center',justifyContent:'center',borderRadius:t.radius.md,backgroundColor:pressed||showInfo?t.color['primary-soft']:'transparent'})}><Icon name="info" size={22} color={t.color['text-secondary']}/></Pressable>
+      </View>
+      {showInfo?<View testID="shell-vita-privacy" style={{padding:t.space[2],backgroundColor:t.color.surface,borderRadius:t.radius.md}}><Text variant="caption" color="text-secondary">Версия в разработке. Переписка сохраняется в этом браузере. Не отправляйте документы и контакты.</Text></View>:null}
+      {storageWarning?<Text variant="caption" color="text-secondary">Постоянное хранилище недоступно: история может потеряться после закрытия страницы.</Text>:null}
+    </View>
     <ScrollView ref={scroll} style={{flex:1}} contentContainerStyle={{gap:10,paddingVertical:8}} onContentSizeChange={()=>scroll.current?.scrollToEnd({animated:true})} accessibilityLiveRegion="polite">
       <View style={{alignSelf:'flex-start',maxWidth:'85%',padding:12,borderRadius:18,backgroundColor:t.color.surface,borderWidth:1,borderColor:t.color.border}}><Text variant="body-s">Здравствуйте! Чем могу помочь? Спросите о программах Student Agency.</Text></View>
       {history?.turns.map(m=><View key={m.id} testID={m.from==='vita'?'shell-vita-reply':'shell-vita-user'} style={{alignSelf:m.from==='me'?'flex-end':'flex-start',maxWidth:'85%',padding:12,borderRadius:18,backgroundColor:m.from==='me'?t.color.primary:t.color.surface,borderWidth:m.from==='me'?0:1,borderColor:t.color.border}}><Text color={m.from==='me'?'on-primary':'text'}>{m.text}</Text></View>)}

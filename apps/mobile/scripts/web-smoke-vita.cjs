@@ -30,7 +30,15 @@ const srv = http.createServer((req,res)=>{
         return route.fulfill({status:fail?503:200,headers,contentType:'application/json',body:JSON.stringify({output:'Тестовый ответ API'})});
       });
       await p.goto(origin+base+'/');assert.match(await p.locator('meta[name=viewport]').getAttribute('content'),/interactive-widget=resizes-content/);const button=p.getByRole('button',{name:'Спросить Виту',exact:true});await button.click();
-      const input=p.getByTestId('shell-vita-input'),send=p.getByTestId('shell-vita-send'); await input.waitFor();assert.equal(await input.getAttribute('autocomplete'),'off');assert.equal(await input.evaluate(el=>el.tagName),'TEXTAREA');await input.fill('Общий вопрос');await send.click();await p.getByTestId('shell-vita-reply').waitFor();
+      const input=p.getByTestId('shell-vita-input'),send=p.getByTestId('shell-vita-send'); await input.waitFor();
+      const info=p.getByRole('button',{name:'Информация о чате',exact:true});
+      assert.equal(await p.getByText('Версия в разработке. Переписка сохраняется в этом браузере. Не отправляйте документы и контакты.',{exact:true}).count(),0);
+      await info.waitFor();const before=await p.getByTestId('shell-vita-header').boundingBox();
+      await info.click();await p.getByTestId('shell-vita-privacy').waitFor();
+      assert.match(await p.getByTestId('shell-vita-privacy').innerText(),/Переписка сохраняется в этом браузере/);
+      const expanded=await p.getByTestId('shell-vita-header').boundingBox();assert.ok(expanded.height>before.height);
+      await info.click();assert.equal(await p.getByTestId('shell-vita-privacy').count(),0);
+      assert.equal(await input.getAttribute('autocomplete'),'off');assert.equal(await input.evaluate(el=>el.tagName),'TEXTAREA');await input.fill('Общий вопрос');await send.click();await p.getByTestId('shell-vita-reply').waitFor();
       assert.equal(calls.length,1);assert.equal(calls[0].chatInput,'Общий вопрос');assert.equal(calls[0].action,'sendMessage');assert.ok(calls[0].sessionId.startsWith('sa-app-'));assert.deepEqual(Object.keys(calls[0]).sort(),['action','chatInput','messageId','sessionId']);
       await p.reload();await p.getByTestId('shell-vita-reply').waitFor();assert.equal(calls.length,1);assert.equal(await p.getByTestId('shell-vita-user').count(),1);
       fail=true;await input.fill('Ещё вопрос');await send.click();await p.getByTestId('shell-vita-retry').waitFor();assert.equal(calls.length,2);assert.equal(calls[1].sessionId,calls[0].sessionId);
