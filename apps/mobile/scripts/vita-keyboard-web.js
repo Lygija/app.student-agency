@@ -1,6 +1,6 @@
 /* Web-only keyboard tuning. Browser owns keyboard resizing; no measured offsets. */
 (() => {
-  const selector = 'input[data-testid="shell-vita-input"]';
+  const selector = '[data-testid="shell-vita-input"]';
   const apply = () => {
     const input = document.querySelector(selector);
     if (input && input.getAttribute('autocomplete') !== 'off') input.setAttribute('autocomplete','off');
