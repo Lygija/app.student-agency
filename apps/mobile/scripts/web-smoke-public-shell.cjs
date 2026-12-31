@@ -34,6 +34,7 @@ const srv = http.createServer((req,res)=>{
         const visibleText = text=>p.getByText(text,{exact:true}).filter({visible:true}).first();
         await visibleText('Куда поедем?').waitFor();
         await p.getByTestId('home-directions-row').waitFor();
+        await p.getByRole('button',{name:'Спросить Виту',exact:true}).waitFor();
         assert.equal(await p.getByTestId(viewport.width>=900?'home-popular-grid':'home-popular-row').count(),1);
         await p.getByTestId('shell-home-programs').click();
         await visibleText('Раздел подключается').waitFor();

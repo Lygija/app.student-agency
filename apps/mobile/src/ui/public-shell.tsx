@@ -102,7 +102,7 @@ export function PublicHome() {
           <Text variant="body-s" color="text-secondary">Вита, ИИ-консультант Student Agency.</Text>
         </View>
       </View>
-      <Button kind="secondary" label="Открыть Виту" onPress={()=>router.push('/vita')}/>
+      <Button kind="secondary" label="Спросить Виту" onPress={()=>router.push('/vita')}/>
     </Card>
     <Text variant="caption" color="text-secondary">Версия в разработке. Реальные заявки пока не принимаются.</Text>
   </Screen>;
