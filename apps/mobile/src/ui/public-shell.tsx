@@ -231,9 +231,9 @@ export function PublicFit() {
 
 export function PublicMore() {
   const router = useRouter();
-  return <Screen>
+  return <Screen fill>
     <Text variant="h1" role="header">Ещё</Text>
-    <ListGroup>{MORE_SECTIONS.map(s => <ListRow key={s.id} icon={s.icon} title={strings.more[s.id].title}
+    <ListGroup fill>{MORE_SECTIONS.map(s => <ListRow fill key={s.id} icon={s.icon} title={strings.more[s.id].title}
       subtitle={s.id === 'questionnaire' ? 'Мои анкеты · подключается' : strings.more[s.id].text} onPress={() => router.push(s.href)} testID={`more-${s.id}`} />)}</ListGroup>
   </Screen>;
 }
