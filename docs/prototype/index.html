@@ -16,7 +16,16 @@
   .scn .btn { justify-content: flex-start; text-align: left; height: auto; padding: 10px 14px; }
   .hint { font: var(--type-body-s); color: var(--text-secondary); }
   .route { font: var(--type-caption); color: var(--text-secondary); font-family: ui-monospace, monospace; }
-  @media (max-width: 420px) { .phone { transform: scale(.86); transform-origin: top center; margin-bottom: -110px; } }
+  @media (max-width: 420px) { .layout { padding: 16px 8px 32px; } .phone { width: 100%; max-width: 390px; height: min(844px, 85dvh); min-height: 520px; border-width: 6px; border-radius: 30px; } }
+  /* Как Expo: при ширине окна ≥900 px вкладки в боковом меню. На узких экранах — внизу. */
+  @media (min-width: 900px) {
+    .layout { gap: 20px; }
+    #phone { width: min(1120px, 100%); height: 820px; border: 1px solid var(--border); border-radius: 14px; flex-direction: row; }
+    #phone .statusbar { display: none; }
+    #phone .screen { min-width: 0; max-width: 800px; margin-inline: auto; }
+    #phone .sidebar { order: -1; align-self: stretch; }
+    .panel { width: min(1120px, 100%); }
+  }
   /* Поиск каталога: настоящее поле ввода внутри оформления .input */
   .search-field { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font: inherit; color: inherit; padding: 0; outline: none; }
   .search-field::placeholder { color: var(--text-secondary); opacity: 1; }
@@ -37,6 +46,7 @@
         <button class="btn secondary m" data-scn="vita">2. Вита: гостевой режим → сбой → менеджер</button>
         <button class="btn secondary m" data-scn="cabinet">3. Кабинет: заявка, уведомления, связь с менеджером</button>
         <button class="btn secondary m" data-scn="offline">4. Нет связи: каталог из кэша</button>
+        <button class="btn secondary m" data-scn="more">5. Ещё: информация и настройки</button>
       </div>
       <p class="hint" id="hint">Нажимайте кнопки внутри телефона. Сценарий можно начать заново.</p>
     </div>
@@ -55,30 +65,39 @@
   const phoneEl = document.getElementById('phone');
   const routeEl = document.getElementById('route');
   const hintEl = document.getElementById('hint');
-  let st, route;
+  let st, route, themePreference = 'system';
+  const widePreview = matchMedia('(min-width: 900px)');
+  function updateNavigationLayout() {
+    const nav = phoneEl.querySelector('.tabbar');
+    if (nav) nav.classList.toggle('sidebar', widePreview.matches);
+  }
+  widePreview.addEventListener('change', updateNavigationLayout);
   const HINTS = {
     guest: 'Главная → «Подобрать программу» → ответы → «Сохранить ответы» → вход по коду → «Это ваша заявка?» → программа → «Отправить заявку» → статус.',
     vita: 'Вкладка «Вита» → «Спросить без входа» → нажмите «Отправить» в поле ввода, чтобы увидеть сбой → «Написать менеджеру».',
     cabinet: 'Кабинет вошедшего клиента с отправленной заявкой: откройте заявку, уведомления, «Связаться с менеджером».',
-    offline: 'Каталог без связи: сохранённые программы и честное сообщение о том, что происходит.'
+    offline: 'Каталог без связи: сохранённые программы и честное сообщение о том, что происходит.',
+    more: 'Откройте любой из восьми разделов меню «Ещё». Все действия остаются в демо.'
   };
   function reset(scn) {
-    st = { user: false, fitted: false, applied: false, vitaGuest: false, vitaDown: false, slug: 'hotel', next: null };
+    st = { user: false, fitted: false, applied: false, vitaGuest: false, vitaDown: false, slug: 'hotel', next: null, questionnaires: [], themePreference };
     if (scn === 'cabinet') Object.assign(st, { user: true, fitted: true, applied: true });
     hintEl.textContent = HINTS[scn] || HINTS.guest;
-    go(scn === 'vita' ? 'vita' : scn === 'cabinet' ? 'cabinet' : scn === 'offline' ? 'offline' : 'home');
+    go(scn === 'vita' ? 'vita' : scn === 'cabinet' ? 'cabinet' : scn === 'offline' ? 'offline' : scn === 'more' ? 'more' : 'home');
   }
   function go(r) {
     const [name, arg] = r.split(':');
     switch (name) {
       case 'fit-result': st.fitted = true; break;
       case 'login': if (arg) st.next = arg; return render('login');
-      case 'after-login': st.user = true; { const n = st.next === 'apply' ? 'program:hotel' : (st.next || 'home'); st.next = null; return go(n); }
-      case 'applied': st.applied = true; break;
+      case 'after-login': st.user = true; { const n = st.next === 'apply' ? 'program:' + st.slug : (st.next || 'home'); st.next = null; return go(n); }
+      case 'applied': st.applied = true; st.applicationSlug = st.slug; break;
+      case 'contact': st.contactBack = ['more','faq','vita','application','applied','cabinet'].includes(route) ? (route === 'applied' ? 'application' : route) : 'cabinet'; break;
+      case 'questionnaire-new': st.questionnaires.push({ sent: false }); return go('questionnaire-edit:' + (st.questionnaires.length - 1));
       case 'vita-guest': st.vitaGuest = true; return go('vita');
       case 'vita-down': st.vitaDown = true; return go('vita');
       case 'vita-retry': st.vitaDown = false; return go('vita');
-      case 'program': if (arg) st.slug = arg; break;
+      case 'program': if (['home','catalog','offline','directions','vita','fit-result'].includes(route)) st.programBack = route; if (arg) st.slug = arg; break;
       case 'consent': if (st.applied) return render('consent'); break;
     }
     render(r);
@@ -86,8 +105,9 @@
   function render(r) {
     route = r;
     const [name, arg] = r.split(':');
-    const fn = S[name] || S.home;
+    const fn = Object.hasOwn(S, name) ? S[name] : S.home;
     phoneEl.innerHTML = fn(st, arg);
+    updateNavigationLayout();
     if (name === 'catalog' || name === 'offline') enhanceCatalog();
     if (name === 'program') enhanceProgram(arg || st.slug);
     routeEl.textContent = 'экран: ' + r;
@@ -143,7 +163,49 @@
     btn.replaceWith(notify);
   }
 
+  function filterFaq(root) {
+    const category = root.querySelector('[data-faq-category].on').dataset.faqCategory;
+    const words = norm(root.querySelector('[data-faq-search]').value).split(' ').filter(Boolean);
+    let shown = 0;
+    root.querySelectorAll('[data-faq-item]').forEach(item => {
+      const match = (!category || item.dataset.faqItem === category) && words.every(w => norm(item.textContent).includes(w));
+      item.hidden = !match;
+      if (!match) item.open = false;
+      if (match) shown++;
+    });
+    root.querySelector('[data-faq-empty]').hidden = shown !== 0;
+  }
+  phoneEl.addEventListener('input', e => {
+    if (e.target.matches('[data-faq-search]')) filterFaq(e.target.closest('[data-faq]'));
+  });
+  function updateQuestionnaire(form, sent) {
+    const item = st.questionnaires[Number(form.dataset.questionnaire)];
+    if (!item) return;
+    Object.assign(item, Object.fromEntries(new FormData(form)), { sent });
+    form.querySelector('[data-questionnaire-note]').textContent = sent
+      ? 'Готово: анкета помечена как отправленная. На самом деле она никуда не ушла — это демо.'
+      : 'Черновик обновлён (только в памяти прототипа).';
+  }
+  phoneEl.addEventListener('submit', e => {
+    if (!e.target.matches('[data-questionnaire]')) return;
+    e.preventDefault();
+    updateQuestionnaire(e.target, true);
+  });
   phoneEl.addEventListener('click', (e) => {
+    const cat = e.target.closest('[data-faq-category]');
+    if (cat) {
+      const root = cat.closest('[data-faq]');
+      root.querySelectorAll('[data-faq-category]').forEach(b => {
+        b.classList.toggle('on', b === cat); b.setAttribute('aria-pressed', String(b === cat));
+      });
+      filterFaq(root); return;
+    }
+    const pref = e.target.closest('[data-pref-theme]');
+    if (pref) { setTheme(pref.dataset.prefTheme); render(route); return; }
+    const save = e.target.closest('[data-questionnaire-save]');
+    if (save) { updateQuestionnaire(save.closest('form'), false); return; }
+    const remove = e.target.closest('[data-questionnaire-delete]');
+    if (remove) { st.questionnaires.splice(Number(remove.closest('form').dataset.questionnaire), 1); go('questionnaire'); return; }
     const n = e.target.closest('[data-act="notify-soon"]');
     if (n) {
       e.preventDefault();
@@ -159,14 +221,17 @@
     if (t) { e.preventDefault(); go(t.getAttribute('data-go')); }
   });
   document.querySelectorAll('[data-scn]').forEach((b) => b.addEventListener('click', () => reset(b.dataset.scn)));
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
   function setTheme(t) {
-    document.documentElement.setAttribute('data-theme', t);
-    document.querySelectorAll('[data-theme-set]').forEach((b) => b.classList.toggle('on', b.dataset.themeSet === t));
-    try { localStorage.setItem('sa-theme', t); } catch (e) {}
+    themePreference = ['system','light','dark'].includes(t) ? t : 'system';
+    if (st) st.themePreference = themePreference;
+    const effective = themePreference === 'system' ? (systemTheme.matches ? 'dark' : 'light') : themePreference;
+    document.documentElement.setAttribute('data-theme', effective);
+    document.querySelectorAll('[data-theme-set]').forEach((b) => b.classList.toggle('on', b.dataset.themeSet === effective));
   }
-  document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
-  let saved = null; try { saved = localStorage.getItem('sa-theme'); } catch (e) {}
-  setTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  systemTheme.addEventListener('change', () => { if (themePreference === 'system') setTheme('system'); });
+  document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => { setTheme(b.dataset.themeSet); if (route === 'settings') render(route); }));
+  setTheme('system');
   reset('guest');
 })();
 </script>

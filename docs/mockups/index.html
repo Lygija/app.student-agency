@@ -52,7 +52,7 @@
     { t: '3. Заявка и статус', d: 'Сводка анкеты, контакт по желанию, согласие на передачу менеджеру; таймлайн из 5 шагов.', items: [
       ['program', fitted, 'hotel', 'S4 Программа — после подбора', 'Бейдж «Подходит», требования с отметками.'],
       ['apply', client, null, 'S8a Отправка заявки', 'Телефон — по желанию.'],
-      ['applied', client, null, 'Заявка отправлена', 'Push спрашиваем здесь, а не на старте.'],
+      ['applied', client, null, 'Заявка отправлена', 'Однократное подтверждение и таймлайн; демо.'],
       ['application', client, null, 'S8b Заявка', 'Что происходит и что дальше.'] ] },
     { t: '4. Вита и человек', d: 'Гостевой режим с лимитом, ответ команды, честный сбой с путём к менеджеру.', items: [
       ['vita', guest, null, 'S7 Вита — гость', 'Объясняем, что это ИИ.'],
@@ -62,7 +62,10 @@
     { t: '5. Кабинет', d: 'Всё моё в одной вкладке: заявки, анкета, уведомления, согласия, данные.', items: [
       ['cabinet', guest, null, 'S11 Кабинет — гость', 'Зачем входить.'],
       ['cabinet', client, null, 'S11 Кабинет', 'Заявка сверху, удаление данных — в «Мои данные».'],
-      ['notifications', client, null, 'S9 Уведомления', 'Без ПДн в тексте push.'],
+      ['notifications', client, null, 'S9 Уведомления (концепт)', 'Не реализовано в Expo.'],
+      ['more', guest, null, 'Ещё', 'Восемь разделов приложения.'],
+      ['faq', guest, null, 'Частые вопросы', 'Поиск, категории, демонстрационные ответы.'],
+      ['settings', guest, null, 'Настройки', 'Системная, светлая и тёмная темы.'],
       ['offline', guest, null, 'Нет связи', 'Кэш каталога и понятное сообщение.'] ] }
   ];
   const root = document.getElementById('root');
@@ -78,9 +81,9 @@
       }));
       out += '</div></section>';
     });
-    out += `<section><h2 class="h2">6. Узкий телефон 360 px</h2><p>Проверка, что подписи и кнопки не обрезаются.</p><div class="strip">${['home', 'program', 'application'].map((n) => `<figure>${frame(themes[0], S[n](n === 'program' ? fitted : n === 'application' ? client : guest, 'hotel'), 'phone w360')}<figcaption>${n === 'home' ? 'S2' : n === 'program' ? 'S4' : 'S8b'} · 360 px</figcaption></figure>`).join('')}</div></section>`;
-    out += `<section><h2 class="h2">7. Планшет 768 px</h2><p>Боковая рейка вместо нижней панели, каталог в 2 колонки.</p><div class="strip">${themes.map((th) => `<figure>${frame(th, W.tablet(guest), 'desktop tablet')}<figcaption>Каталог · ${th === 'light' ? 'светлая' : 'тёмная'}</figcaption></figure>`).join('')}</div></section>`;
-    out += `<section><h2 class="h2">8. Веб 1280 px</h2><p>Верхняя навигация, в кабинете — боковое меню. Каталог в веб-приложении не индексируется: SEO остаётся за существующим сайтом.</p><div class="strip" style="flex-direction:column">${[['home', guest, 'Главная — гость'], ['program', fitted, 'Программа: контент + закреплённая карточка'], ['application', client, 'Кабинет: заявка']].map(([n, st, cap]) => `<figure>${frame(themes[themes.length - 1] === 'dark' && n === 'application' ? 'dark' : 'light', W[n](st), 'desktop')}<figcaption>${cap}</figcaption></figure>`).join('')}</div></section>`;
+    out += `<section><h2 class="h2">6. Узкий телефон 360 px</h2><p>Проверка, что подписи и кнопки не обрезаются.</p><div class="strip">${['home', 'program', 'application', 'more'].map((n) => `<figure>${frame(themes[0], S[n](n === 'program' ? fitted : n === 'application' ? client : guest, 'hotel'), 'phone w360')}<figcaption>${n === 'home' ? 'S2' : n === 'program' ? 'S4' : n === 'more' ? 'Ещё' : 'S8b'} · 360 px</figcaption></figure>`).join('')}</div></section>`;
+    out += `<section><h2 class="h2">7. Планшет 768 px</h2><p>На 768 px — нижняя панель из пяти вкладок. Каталог в 2 колонки.</p><div class="strip">${themes.map((th) => `<figure>${frame(th, W.tablet(guest), 'desktop tablet')}<figcaption>Каталог · ${th === 'light' ? 'светлая' : 'тёмная'}</figcaption></figure>`).join('')}</div></section>`;
+    out += `<section><h2 class="h2">8. Веб 1280 px</h2><p>От 900 px — боковое меню на основных экранах; детали открываются с кнопкой «Назад». Каталог в веб-приложении не индексируется: SEO остаётся за существующим сайтом.</p><div class="strip" style="flex-direction:column">${[['home', guest, 'Главная — гость'], ['program', fitted, 'Программа: контент + закреплённая карточка'], ['application', client, 'Кабинет: заявка'], ['more', guest, 'Ещё']].map(([n, st, cap]) => `<figure>${frame(themes.length === 1 ? themes[0] : n === 'application' ? 'dark' : 'light', W[n](st), 'desktop')}<figcaption>${cap}</figcaption></figure>`).join('')}</div></section>`;
     root.innerHTML = out;
   }
   document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => {
