@@ -6,6 +6,7 @@ import { SIDEBAR_MIN_WIDTH } from '@/navigation/tabs';
 import { type Direction } from '@/data/schemas';
 import { DirectionTile } from '@/ui/program';
 import { isPublicShell } from '@/config/public-shell';
+import { filterPublicPrograms, programStatusText, usePublicCatalog, type PublicProgram } from '@/data/integration/publicCatalog';
 import { createVitaWeb, freshVitaId } from '@/services/vita-web';
 import { browserVitaStorage, createVitaHistoryStore, VITA_HISTORY_KEY, type VitaHistory, type VitaTurn } from '@/services/vita-history';
 import { MORE_SECTIONS } from '@/navigation/more';
@@ -24,11 +25,11 @@ export const PUBLIC_DIRECTIONS = [
   { id: 'intern', title: 'Стажировки', accent: 'red' },
 ] as const satisfies readonly Direction[];
 
-function PlaceholderCard({ direction }: { direction: Direction }) {
+function PlaceholderCard({ direction, program }: { direction: Direction; program?: PublicProgram }) {
   const t = useTheme();
   const acc = t.accent(direction.accent);
   const router = useRouter();
-  return <Card style={{flex:1,padding:t.space[3]}} onPress={() => router.push({pathname:'/programs',params:{direction:direction.id,q:'',student:''}})} accessibilityLabel={direction.title + '. Программы подключаются'}>
+  return <Card style={{flex:1,padding:t.space[3]}} onPress={() => program?router.push({pathname:'/info/program',params:{slug:program.slug}}):router.push({pathname:'/programs',params:{direction:direction.id,q:'',student:''}})} accessibilityLabel={program?program.title:direction.title + '. Программы подключаются'}>
     <View style={{aspectRatio:16/9,backgroundColor:acc.soft,borderRadius:t.radius.md,overflow:'hidden',padding:t.space[2],alignItems:'flex-start'}}>
       <Svg width="100%" height="100%" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" accessible={false} pointerEvents="none">
         <Circle cx={250} cy={40} r={70} fill={acc.solid} opacity={0.22}/>
@@ -39,17 +40,18 @@ function PlaceholderCard({ direction }: { direction: Direction }) {
         <Text variant="overline" style={{color:acc.ink}}>{direction.title}</Text>
       </View>
     </View>
-    <Text variant="h3">Программы скоро появятся</Text>
-    <Text variant="body-s" color="text-secondary">Данные каталога ещё не подключены</Text>
-    <Badge tone="neutral" label="Подключается"/>
+    {program?<><Text variant="h3">{program.title}</Text><Text variant="body-s" color="text-secondary">{program.countries.join(', ')||'Международная программа'}</Text><Badge tone="neutral" label={programStatusText(program)}/>{program.requestOnly?<Badge tone="info" label="По запросу"/>:null}</>:<><Text variant="h3">Каталог подключается</Text><Text variant="body-s" color="text-secondary">Ожидаем данные каталога</Text><Badge tone="neutral" label="Подключается"/></>}
   </Card>;
 }
 
-function PopularPlaceholders() {
+function PopularPlaceholders({programs}:{programs:PublicProgram[]|null}) {
   const t=useTheme();
   const wide=useWindowDimensions().width>=SIDEBAR_MIN_WIDTH;
   const items=[PUBLIC_DIRECTIONS[1],PUBLIC_DIRECTIONS[0],PUBLIC_DIRECTIONS[2]];
-  const cards=items.map(d=><View key={d.id} style={wide?{flex:1,minWidth:0}:{width:250,flexShrink:0}}><PlaceholderCard direction={d}/></View>);
+  const featured=programs?programs.filter(p=>p.featured&&!p.requestOnly&&p.status==='recruiting').slice(0,3):null;
+  const fallback:Direction={id:'all',title:'Программа',accent:'blue'};
+  const cards=featured?featured.map(p=><View key={p.slug} style={wide?{flex:1,minWidth:0}:{width:250,flexShrink:0}}><PlaceholderCard direction={PUBLIC_DIRECTIONS.find(d=>p.directions.some(x=>x===d.id))??fallback} program={p}/></View>):items.map(d=><View key={d.id} style={wide?{flex:1,minWidth:0}:{width:250,flexShrink:0}}><PlaceholderCard direction={d}/></View>);
+  if(featured&&featured.length===0)return <Text color="text-secondary">Сейчас нет программ для подборки.</Text>;
   return wide?<View testID="home-popular-grid" style={{flexDirection:'row',gap:t.space[3]}}>{cards}</View>:<HorizontalRow testID="home-popular-row">{cards}</HorizontalRow>;
 }
 
@@ -74,6 +76,7 @@ function StatusCard({ message }: { message: string }) {
 export function PublicHome() {
   const t=useTheme();
   const router=useRouter();
+  const catalog=usePublicCatalog();
   return <Screen>
     <View style={{gap:2}}>
       <Text variant="body-s" color="text-secondary">Student Agency</Text>
@@ -91,10 +94,10 @@ export function PublicHome() {
     </View>
     <View style={{gap:t.space[3]}}>
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
-        <Text variant="overline" color="text-secondary">{strings.home.popular}</Text>
+        <Text variant="overline" color="text-secondary">{catalog.data?'Из каталога':strings.home.popular}</Text>
         <Button kind="ghost" label={strings.home.all} onPress={()=>router.push({pathname:'/programs',params:{direction:'',q:'',student:''}})}/>
       </View>
-      <PopularPlaceholders/>
+      {catalog.error&&!catalog.data?<Card><Text>Каталог временно недоступен.</Text><Button kind="secondary" label="Повторить" onPress={catalog.retry}/></Card>:<PopularPlaceholders programs={catalog.data?.programs??null}/>}
     </View>
     <Card>
       <View style={{flexDirection:'row',alignItems:'center',gap:t.space[3]}}>
@@ -113,6 +116,7 @@ export function PublicHome() {
 export function PublicPrograms() {
   const t=useTheme(),router=useRouter();
   const params=useLocalSearchParams<{direction?:string;q?:string;student?:string}>();
+  const catalog=usePublicCatalog();
   const selectedDirection=PUBLIC_DIRECTIONS.find(d=>d.id===params.direction);
   const direction=selectedDirection?.id;
   const query=typeof params.q==='string'?params.q.slice(0,80):'';
@@ -134,9 +138,17 @@ export function PublicPrograms() {
       {PUBLIC_DIRECTIONS.map(d=><Chip key={d.id} label={d.title} selected={direction===d.id} onPress={()=>setDirection(direction===d.id?undefined:d.id)}/>)}
       <Chip label="Для студентов" selected={student} onPress={()=>setStudent(!student)}/>
     </HorizontalRow>
-    <StatusCard message="Актуальный каталог программ и персональный подбор ещё не подключены."/>
+    {catalog.loading?<Card><Text>Загружаем каталог программ…</Text></Card>:catalog.error&&!catalog.data?<Card><Text>Каталог временно недоступен.</Text><Button kind="secondary" label="Повторить" onPress={catalog.retry}/></Card>:catalog.data?<View testID="shell-catalog-results" style={{gap:t.space[3]}}>{catalog.error?<Text variant="caption" color="text-secondary">Не удалось обновить каталог. Показаны последние загруженные данные.</Text>:null}{(()=>{const programs=filterPublicPrograms(catalog.data.programs,{direction,query,studentsOnly:student});return <><Text variant="body-s" color="text-secondary">Программы: {programs.length}</Text>{programs.length?programs.map(p=><Card key={p.slug} accessibilityLabel={p.title} onPress={()=>router.push({pathname:'/info/program',params:{slug:p.slug}})}><Text variant="h3">{p.title}</Text><Text variant="body-s" color="text-secondary">{p.countries.join(', ')||'Международная программа'}</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}><Badge tone="neutral" label={programStatusText(p)}/>{p.requestOnly?<Badge tone="info" label="По запросу"/>:null}</View></Card>):<Text color="text-secondary">По этим фильтрам программ нет.</Text>}</>;})()}</View>:null}
     {(direction||query||student)?<Button kind="secondary" label="Сбросить фильтры" onPress={()=>router.setParams({direction:'',q:'',student:''})}/>:null}
   </Screen>;
+}
+
+export function PublicCatalogDetail(){
+  const router=useRouter(),params=useLocalSearchParams<{slug?:string}>(),catalog=usePublicCatalog();
+  const p=catalog.data?.programs.find(x=>x.slug===params.slug);
+  return <InfoScreen title={p?.title??'Программа'} fallback="/programs">
+    {catalog.loading?<Text>Загружаем программу…</Text>:catalog.error&&!catalog.data?<><Text>Каталог временно недоступен.</Text><Button label="Повторить" onPress={catalog.retry}/></>:p?<><Card><Text variant="body-s" color="text-secondary">{p.countries.join(', ')||'Международная программа'}</Text><Badge tone="neutral" label={programStatusText(p)}/>{p.lastChecked?<Text variant="caption" color="text-secondary">Статус в базе проверен: {p.lastChecked}</Text>:<Text variant="caption" color="text-secondary">Дата проверки статуса не указана.</Text>}{p.requestOnly?<Badge tone="info" label="По запросу"/>:null}</Card><Text color="text-secondary">Условия и доступность конкретных вакансий уточняются. Заявки здесь пока не принимаются.</Text><Button label="Спросить Виту" onPress={()=>router.push('/vita')}/></>:<Text>Программа не найдена в каталоге.</Text>}
+  </InfoScreen>;
 }
 
 export function PublicCabinet() {

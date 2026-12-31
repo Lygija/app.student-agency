@@ -1,0 +1,8 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {projectPrograms} from './projection.mjs';
+const row=(overrides={})=>({id:1,code:'teacher_china',name:'Работа учителем в Китае',program_group:'work_abroad',recruitment_status:'recruiting',recruitment_status_checked_at:'2026-09-13T00:00:00Z',is_active:true,suggest_only_on_request:false,picker_audience:['non_student'],priority:3,program_countries:[{countries:{name:'Китай'}}],...overrides});
+test('only allowlisted public fields; no internal ids or metadata',()=>{const p=projectPrograms([row({secret:'internal',description_short:'internal'})])[0];assert.deepEqual(Object.keys(p).sort(),['code','countries','directions','featured','forStudents','lastChecked','requestOnly','slug','status','title'].sort());assert.deepEqual(p.directions,['teach']);assert.equal(p.lastChecked,'2026-09-13');});
+test('inactive and parent containers do not appear',()=>assert.deepEqual(projectPrograms([row({id:1}),row({id:2,parent_program_id:1,code:'teacher_thailand'}),row({id:3,is_active:false,code:'closed_old'})]).map(x=>x.code),['teacher_thailand']));
+test('closed and request only never auto-featured',()=>{const p=projectPrograms([row({recruitment_status:'closed'}),row({id:2,code:'camp_usa',program_group:'work_and_travel',suggest_only_on_request:true})]);assert.ok(p.every(x=>!x.featured));assert.deepEqual(p.find(x=>x.code==='camp_usa').directions,['summer','camp']);});
+test('reject malformed canonical status and slug collisions',()=>{assert.throws(()=>projectPrograms([row({recruitment_status:'unknown'})]));assert.throws(()=>projectPrograms([row(),row({id:2,code:'teacher-china'})]));});
