@@ -218,14 +218,14 @@ export function Option({ label, selected, onPress }: { label: string; selected: 
 }
 
 /* ---------- Экран: безопасные зоны, прокрутка, отступы ---------- */
-export function Screen({ children, footer, scroll = true }: { children: ReactNode; footer?: ReactNode; scroll?: boolean }) {
+export function Screen({ children, footer, scroll = true, fill = false }: { children: ReactNode; footer?: ReactNode; scroll?: boolean; fill?: boolean }) {
   const t = useTheme();
   // Без прокрутки содержимое занимает всю высоту (например, чат: список сообщений растягивается, поле ввода внизу).
-  const content = <View style={{ padding: t.space[4], gap: t.space[6], ...(scroll ? null : { flex: 1 }) }}>{children}</View>;
+  const content = <View style={{ padding: t.space[4], gap: t.space[6], ...(scroll ? (fill ? {flexGrow:1} : null) : { flex: 1 }) }}>{children}</View>;
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.color.bg }}>
       <OfflineBanner />
-      {scroll ? <ScrollView contentContainerStyle={{ paddingBottom: t.space[6] }}>{content}</ScrollView> : content}
+      {scroll ? <ScrollView contentContainerStyle={fill ? {flexGrow:1} : {paddingBottom:t.space[6]}}>{content}</ScrollView> : content}
       {footer ? (
         <View style={{ padding: t.space[4], gap: t.space[2], backgroundColor: t.color.surface, borderTopWidth: 1, borderTopColor: t.color.border }}>
           {footer}
