@@ -24,20 +24,20 @@ const srv = http.createServer((req,res)=>{
   try{
     for(const viewport of [{width:360,height:800},{width:1280,height:900}]){
       for(const scheme of ['light','dark']){
-        let p=await b.newPage({viewport,colorScheme:scheme});
+        let p=await b.newPage({viewport,colorScheme:scheme});await p.route('https://nnqigzmahdxvbsnvopug.supabase.co/functions/v1/student-agency-app-catalog',r=>r.fulfill({status:200,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:JSON.stringify({version:1,fetchedAt:'2026-12-31T02:00:00Z',programs:[]})}));
         let errs=[],requests=[];
         p.on('pageerror', e=>errs.push(e.message));
         p.on('response', r=>{if(r.status()>=400 && !r.request().isNavigationRequest())errs.push(r.status()+' '+r.url());});
-        p.on('request', r=>{if(!r.url().startsWith(origin)||r.method()!=='GET')requests.push(r.method()+' '+r.url());});
+        p.on('request', r=>{if((!r.url().startsWith(origin)&&!r.url().endsWith('/functions/v1/student-agency-app-catalog'))||r.method()!=='GET')requests.push(r.method()+' '+r.url());});
         const navigate=async route=>{const r=await p.goto(origin+base+route);assert.equal(r.status(),200);};
         await navigate('/');
         const visibleText = text=>p.getByText(text,{exact:true}).filter({visible:true}).first();
         await visibleText('Куда поедем?').waitFor();
         await p.getByTestId('home-directions-row').waitFor();
         await p.getByRole('button',{name:'Спросить Виту',exact:true}).waitFor();
-        assert.equal(await p.getByTestId(viewport.width>=900?'home-popular-grid':'home-popular-row').count(),1);
+        await visibleText('Сейчас нет программ для подборки.').waitFor();
         await p.getByTestId('shell-home-programs').click();
-        await visibleText('Раздел подключается').waitFor();
+        await visibleText('Программы: 0').waitFor();
         await p.getByTestId('shell-catalog-search').waitFor(); await p.getByTestId('shell-catalog-filters').waitFor();
         const tabs=p.getByRole('tab');assert.equal(await tabs.count(),5);
         for(const [name,title] of [['Кабинет','Личный кабинет'],['Вита','Вита'],['Ещё','Ещё']]){
@@ -47,7 +47,7 @@ const srv = http.createServer((req,res)=>{
         await p.getByRole('radio',{name:'Тёмная',exact:true}).click();
         await navigate('/login/');await visibleText('Раздел подключается').waitFor();
         assert.equal(await p.getByRole('textbox').count(),0);
-        await navigate('/programs/');await visibleText('Раздел подключается').waitFor();
+        await navigate('/programs/');await visibleText('Программы: 0').waitFor();
         assert.equal(await p.getByText('Сезон в отеле на море',{exact:true}).count(),0);
         assert.equal(await p.getByText('Летняя работа в США для студентов',{exact:true}).count(),0);
         await navigate('/');await visibleText('Куда поедем?').waitFor();

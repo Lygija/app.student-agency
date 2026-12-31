@@ -22,7 +22,7 @@ const srv = http.createServer((req,res)=>{
   const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
   try{
     for(const viewport of [{width:360,height:800},{width:1280,height:900}]){
-      const ctx=await b.newContext({viewport}); let p=await ctx.newPage(); const calls=[]; let fail=false;
+      const ctx=await b.newContext({viewport});await ctx.route('https://nnqigzmahdxvbsnvopug.supabase.co/functions/v1/student-agency-app-catalog',r=>r.fulfill({status:200,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:JSON.stringify({version:1,fetchedAt:'2026-12-31T02:00:00Z',programs:[]})})); let p=await ctx.newPage(); const calls=[]; let fail=false;
       await ctx.route(url=>url.protocol==='https:'&&url.pathname.startsWith('/webhook/')&&url.pathname.endsWith('/chat'),async route=>{
         const req=route.request();const headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type'};
         if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
