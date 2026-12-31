@@ -22,8 +22,8 @@ const srv = http.createServer((req,res)=>{
   const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,headless:true,args:['--no-sandbox']});
   try{
     for(const viewport of [{width:360,height:800},{width:1280,height:900}]){
-      const p=await b.newPage({viewport}); const calls=[]; let fail=false;
-      await p.route(url=>url.protocol==='https:'&&url.pathname.startsWith('/webhook/')&&url.pathname.endsWith('/chat'),async route=>{
+      const ctx=await b.newContext({viewport}); let p=await ctx.newPage(); const calls=[]; let fail=false;
+      await ctx.route(url=>url.protocol==='https:'&&url.pathname.startsWith('/webhook/')&&url.pathname.endsWith('/chat'),async route=>{
         const req=route.request();const headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type'};
         if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
         assert.equal(req.method(),'POST');calls.push(req.postDataJSON());
@@ -35,7 +35,7 @@ const srv = http.createServer((req,res)=>{
       await p.reload();await p.getByTestId('shell-vita-reply').waitFor();assert.equal(calls.length,1);assert.equal(await p.getByTestId('shell-vita-user').count(),1);
       fail=true;await input.fill('Ещё вопрос');await send.click();await p.getByTestId('shell-vita-retry').waitFor();assert.equal(calls.length,2);assert.equal(calls[1].sessionId,calls[0].sessionId);
       fail=false;await p.getByTestId('shell-vita-retry').click();await p.getByTestId('shell-vita-reply').nth(1).waitFor();assert.equal(calls.length,3);assert.equal(calls[2].messageId,calls[1].messageId);assert.equal(await p.getByTestId('shell-vita-user').count(),2);
-      await p.getByTestId('shell-vita-new').click();assert.equal(await p.getByTestId('shell-vita-reply').count(),0);await input.fill('Новая консультация');await send.click();await p.getByTestId('shell-vita-reply').waitFor();assert.equal(calls.length,4);assert.notEqual(calls[3].sessionId,calls[0].sessionId);console.log('PASS',viewport.width,'chat, reload, retry, new session');await p.close();
+      assert.equal(await p.getByRole('button',{name:'Новый чат',exact:true}).count(),0);await p.close();p=await ctx.newPage();await p.goto(origin+base+'/vita/');await p.getByTestId('shell-vita-reply').nth(1).waitFor();assert.equal(calls.length,3);assert.equal(await p.getByTestId('shell-vita-user').count(),2);await p.getByTestId('shell-vita-input').fill('Продолжение разговора');await p.getByTestId('shell-vita-send').click();await p.getByTestId('shell-vita-reply').nth(2).waitFor();assert.equal(calls.length,4);assert.equal(calls[3].sessionId,calls[0].sessionId);console.log('PASS',viewport.width,'chat, reload, retry, close/reopen same session');await ctx.close();
     }
   }finally{await b.close();srv.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;srv.close();});
