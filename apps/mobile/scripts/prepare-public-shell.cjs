@@ -7,8 +7,11 @@ fs.mkdirSync(dest, {recursive:true});
 fs.cpSync(src, dest, {recursive:true});
 const index = fs.readFileSync(path.join(src, 'index.html'), 'utf8')
   .replace('<html lang="en">','<html lang="ru">')
-  .replace('</head>', '<meta name="robots" content="noindex,nofollow"/></head>');
-if (!index.includes('/app.student-agency/_expo/') || !index.includes('noindex')) throw new Error('Unexpected public build');
+  .replace(/(<meta name="viewport" content="[^"]+)(")/, '$1, interactive-widget=resizes-content$2')
+  .replace('</head>', '<meta name="robots" content="noindex,nofollow"/><style id="sa-keyboard-background">html,body{background:#F6F8FB}@media(prefers-color-scheme:dark){html,body{background:#0E1621}}</style></head>')
+  .replace('</body>', '<script src="/app.student-agency/vita-keyboard-web.js" defer></script></body>');
+fs.copyFileSync(path.join(__dirname,'vita-keyboard-web.js'),path.join(dest,'vita-keyboard-web.js'));
+if (!index.includes('/app.student-agency/_expo/') || !index.includes('noindex') || !index.includes('interactive-widget=resizes-content')) throw new Error('Unexpected public build');
 for (const route of ['', 'programs', 'cabinet', 'vita', 'more', 'fit', 'login', 'contact', 'link',
   'info/about', 'info/directions', 'info/faq', 'info/process', 'info/privacy', 'info/questionnaire', 'info/settings']) {
   const folder = path.join(dest, route);
