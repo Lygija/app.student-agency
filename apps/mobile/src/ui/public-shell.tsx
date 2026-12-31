@@ -28,7 +28,7 @@ function PlaceholderCard({ direction }: { direction: Direction }) {
   const t = useTheme();
   const acc = t.accent(direction.accent);
   const router = useRouter();
-  return <Card style={{flex:1,padding:t.space[3]}} onPress={() => router.push({pathname:'/programs',params:{direction:direction.id}})} accessibilityLabel={direction.title + '. Программы подключаются'}>
+  return <Card style={{flex:1,padding:t.space[3]}} onPress={() => router.push({pathname:'/programs',params:{direction:direction.id,q:'',student:''}})} accessibilityLabel={direction.title + '. Программы подключаются'}>
     <View style={{aspectRatio:16/9,backgroundColor:acc.soft,borderRadius:t.radius.md,overflow:'hidden',padding:t.space[2],alignItems:'flex-start'}}>
       <Svg width="100%" height="100%" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" accessible={false} pointerEvents="none">
         <Circle cx={250} cy={40} r={70} fill={acc.solid} opacity={0.22}/>
@@ -83,16 +83,16 @@ export function PublicHome() {
       <Text variant="overline" color="text-secondary">{strings.home.startOverline}</Text>
       <Text variant="h3">Подберём программу</Text>
       <Text variant="body-s">Персональный подбор скоро будет доступен. Сейчас можно посмотреть разделы приложения.</Text>
-      <Button label="Открыть раздел подбора" onPress={()=>router.push('/programs')} testID="shell-home-programs"/>
+      <Button label="Открыть раздел подбора" onPress={()=>router.push({pathname:'/programs',params:{direction:'',q:'',student:''}})} testID="shell-home-programs"/>
     </Card>
     <View style={{gap:t.space[3]}}>
       <Text variant="overline" color="text-secondary">{strings.home.directions}</Text>
-      <HorizontalRow testID="home-directions-row">{PUBLIC_DIRECTIONS.map(d=><DirectionTile key={d.id} direction={d} onPress={()=>router.push({pathname:'/programs',params:{direction:d.id}})}/>)}</HorizontalRow>
+      <HorizontalRow testID="home-directions-row">{PUBLIC_DIRECTIONS.map(d=><DirectionTile key={d.id} direction={d} onPress={()=>router.push({pathname:'/programs',params:{direction:d.id,q:'',student:''}})}/>)}</HorizontalRow>
     </View>
     <View style={{gap:t.space[3]}}>
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
         <Text variant="overline" color="text-secondary">{strings.home.popular}</Text>
-        <Button kind="ghost" label={strings.home.all} onPress={()=>router.push('/programs')}/>
+        <Button kind="ghost" label={strings.home.all} onPress={()=>router.push({pathname:'/programs',params:{direction:'',q:'',student:''}})}/>
       </View>
       <PopularPlaceholders/>
     </View>
@@ -112,10 +112,14 @@ export function PublicHome() {
 
 export function PublicPrograms() {
   const t=useTheme(),router=useRouter();
-  const params=useLocalSearchParams<{direction?:string}>();
-  const [direction,setDirection]=useState<string|undefined>(PUBLIC_DIRECTIONS.some(d=>d.id===params.direction)?params.direction:undefined);
-  const [query,setQuery]=useState('');
-  const [student,setStudent]=useState(false);
+  const params=useLocalSearchParams<{direction?:string;q?:string;student?:string}>();
+  const selectedDirection=PUBLIC_DIRECTIONS.find(d=>d.id===params.direction);
+  const direction=selectedDirection?.id;
+  const query=typeof params.q==='string'?params.q.slice(0,80):'';
+  const student=params.student==='1';
+  const setDirection=(value?:string)=>router.setParams({direction:value??''});
+  const setQuery=(value:string)=>router.setParams({q:value});
+  const setStudent=(value:boolean)=>router.setParams({student:value?'1':''});
   return <Screen>
     <Text variant="h1" role="header">Подбор</Text>
     <Card style={{borderLeftWidth:4,borderLeftColor:t.color.primary,gap:t.space[2]}}>
@@ -123,7 +127,7 @@ export function PublicPrograms() {
       <Text variant="body-s" color="text-secondary">Персональный подбор ещё подключается.</Text>
       <Button label="Посмотреть анкету подбора" onPress={()=>router.push('/fit')}/>
     </Card>
-    <Text variant="overline" color="text-secondary">Все программы</Text>
+    <Text variant="overline" color="text-secondary">{selectedDirection?`Направление: ${selectedDirection.title}`:'Все программы'}</Text>
     <SearchBox value={query} onChange={setQuery} label="Страна, работа, программа…" testID="shell-catalog-search"/>
     <HorizontalRow testID="shell-catalog-filters">
       <Chip label="Все" selected={!direction} onPress={()=>setDirection(undefined)}/>
@@ -131,7 +135,7 @@ export function PublicPrograms() {
       <Chip label="Для студентов" selected={student} onPress={()=>setStudent(!student)}/>
     </HorizontalRow>
     <StatusCard message="Актуальный каталог программ и персональный подбор ещё не подключены."/>
-    {(direction||query||student)?<Button kind="secondary" label="Сбросить фильтры" onPress={()=>{setDirection(undefined);setQuery('');setStudent(false)}}/>:null}
+    {(direction||query||student)?<Button kind="secondary" label="Сбросить фильтры" onPress={()=>router.setParams({direction:'',q:'',student:''})}/>:null}
   </Screen>;
 }
 
@@ -205,7 +209,7 @@ export function PublicDirections() {
   const router=useRouter(),t=useTheme();
   return <InfoScreen title="Программы и направления">
     <View style={{gap:t.space[3]}}>{PUBLIC_DIRECTIONS.map(d=><PlaceholderCard key={d.id} direction={d}/>)}</View>
-    <Button kind="secondary" label="Все программы" onPress={()=>router.push('/programs')}/>
+    <Button kind="secondary" label="Все программы" onPress={()=>router.push({pathname:'/programs',params:{direction:'',q:'',student:''}})}/>
   </InfoScreen>;
 }
 
