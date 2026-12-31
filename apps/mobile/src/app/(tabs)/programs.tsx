@@ -1,4 +1,4 @@
-import { withPublicShell, pendingScreen } from '@/ui/public-shell';
+import { withPublicShell, PublicPrograms } from '@/ui/public-shell';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
@@ -96,4 +96,4 @@ function ProgramsScreen() {
   );
 }
 
-export default withPublicShell(ProgramsScreen, pendingScreen('Подбор', 'Актуальный каталог программ и персональный подбор ещё не подключены.', true));
+export default withPublicShell(ProgramsScreen, PublicPrograms);

@@ -33,10 +33,13 @@ const srv = http.createServer((req,res)=>{
         await navigate('/');
         const visibleText = text=>p.getByText(text,{exact:true}).filter({visible:true}).first();
         await visibleText('Куда поедем?').waitFor();
+        await p.getByTestId('home-directions-row').waitFor();
+        assert.equal(await p.getByTestId(viewport.width>=900?'home-popular-grid':'home-popular-row').count(),1);
         await p.getByTestId('shell-home-programs').click();
         await visibleText('Раздел подключается').waitFor();
+        await p.getByTestId('shell-catalog-search').waitFor(); await p.getByTestId('shell-catalog-filters').waitFor();
         const tabs=p.getByRole('tab');assert.equal(await tabs.count(),5);
-        for(const [name,title] of [['Кабинет','Кабинет'],['Вита','Вита'],['Ещё','Ещё']]){
+        for(const [name,title] of [['Кабинет','Личный кабинет'],['Вита','Вита'],['Ещё','Ещё']]){
           await p.getByRole('tab',{name,exact:true}).click();await p.getByRole('heading',{name:title,exact:true}).waitFor();
         }
         await p.getByTestId('more-settings').click();await p.getByRole('heading',{name:'Настройки',exact:true}).waitFor();
