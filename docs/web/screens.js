@@ -6,6 +6,10 @@
 
   // ---------- иконки (собственные простые контуры, 24×24) ----------
   const P = {
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/>',
     home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/>',
     compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
     chat: '<path d="M4 5h16v11H9l-5 4z"/>',
@@ -91,9 +95,14 @@
 
   // ---------- общие части ----------
   const status = () => '<div class="statusbar"><span class="tnum">9:41</span><span aria-hidden="true">●●● ▮</span></div>';
-  const tabs = (on, dot) => `<nav class="tabbar" aria-label="Разделы">
-    ${[['home', 'home', 'Главная'], ['catalog', 'compass', 'Программы'], ['vita', 'chat', 'Вита'], ['cabinet', 'user', 'Кабинет']].map(([r, i, t]) =>
-      `<button class="tab${on === r ? ' on' : ''}" data-go="${r}" ${on === r ? 'aria-current="page"' : ''}>${ic(i)}${t}${dot === r ? '<span class="dot" aria-label="есть новое"></span>' : ''}</button>`).join('')}</nav>`;
+  // Порядок соответствует apps/mobile/src/navigation/tabs.ts; catalog — прежний адрес макета /programs.
+  const NAV = [
+    ['home', 'home', 'Главная'], ['catalog', 'compass', 'Подбор'],
+    ['cabinet', 'user', 'Кабинет'], ['vita', 'chat', 'Вита'], ['more', 'menu', 'Ещё']
+  ];
+  const tabs = (on, dot, side = false) => `<nav class="${side ? 'tabbar sidebar' : 'tabbar'}" aria-label="Разделы">
+    ${NAV.map(([r, i, t]) =>
+      `<button type="button" class="tab${on === r ? ' on' : ''}" data-go="${r}" ${on === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${t}</span>${dot === r ? '<span class="dot" aria-label="есть новое"></span>' : ''}</button>`).join('')}</nav>`;
   const appbar = (title, back, extra) => `<div class="appbar">${back ? `<button class="iconbtn" data-go="${back}" aria-label="Назад">${ic('back')}</button>` : ''}<span class="title">${title}</span>${extra || ''}</div>`;
   const fitBadge = (f) => `<span class="badge ${FIT[f][0]}">${FIT[f][1]}</span>`;
   const recBadge = (r) => `<span class="badge ${REC[r][0]}">${REC[r][1]}</span>`;
@@ -110,7 +119,7 @@
   S.home = (s) => {
     const applied = s.applied;
     const next = applied
-      ? `<div class="card nextstep"><span class="overline">Ваша заявка</span><span class="h3">Летняя работа в США — у менеджера</span><p class="body-s muted">Менеджер изучает анкету и свяжется с вами по e-mail. Обычно — в течение рабочего дня.</p><button class="btn secondary m" data-go="application">Открыть заявку</button></div>`
+      ? `<div class="card nextstep"><span class="overline">Ваша заявка</span><span class="h3">${prog(s.applicationSlug || s.slug || "hotel").title} — у менеджера</span><p class="body-s muted">Менеджер изучает анкету и свяжется с вами по e-mail. Обычно — в течение рабочего дня.</p><button class="btn secondary m" data-go="application">Открыть заявку</button></div>`
       : s.fitted
         ? `<div class="card nextstep"><span class="overline">Следующий шаг</span><span class="h3">${fitTitle()}</span><p class="body-s muted">Посмотрите их и отправьте заявку — менеджер поможет с оформлением.</p><button class="btn primary m" data-go="fit-result">Посмотреть подборку</button></div>`
         : `<div class="card nextstep"><span class="overline">С чего начать</span><span class="h3">Подберём программу за 2 минуты</span><p class="body-s muted">${questionsText()} — без регистрации. Покажем, что подходит, и объясним почему.</p><button class="btn primary m" data-go="fit:0">Подобрать программу</button></div>`;
@@ -126,7 +135,7 @@
   };
 
   S.catalog = (s) => phone(`
-    ${appbar('Программы', null, catalogReset)}
+    ${appbar('Подбор', null, catalogReset)}
     <div class="pad"><div class="input row" style="--gap:10px">${ic('search', 's')}<span class="muted">Страна, работа, программа…</span></div></div>
     <div class="scroll-x" data-catalog-chips>${chipButtons()}</div>
     <div class="pad stack">${PROGRAMS.map((p) => pcard(p, s)).join('')}</div>
@@ -138,7 +147,7 @@
       : s.fitted ? `<button class="btn primary block" data-go="${s.user ? 'apply' : 'login:apply'}">Отправить заявку</button>`
         : '<button class="btn primary block" data-go="fit:0">Подхожу ли я?</button>';
     return phone(`
-      ${appbar('', 'catalog', '<button class="iconbtn" aria-label="Поделиться">' + ic('send') + '</button>')}
+      ${appbar('', s.programBack || 'catalog', '<button class="iconbtn" aria-label="Поделиться">' + ic('send') + '</button>')}
       <div class="pad acc-${p.acc}"><div class="cover">${coverArt()}<span class="tag">${p.dir}</span></div></div>
       <div class="pad stack"><h1 class="h1">${p.title}</h1><div class="row wrap">${recBadge(p.rec)}${s.fitted ? fitBadge(p.fit) : ''}</div>
         ${s.fitted && p.why ? `<p class="body-s warn">${p.why}</p>` : ''}</div>
@@ -217,9 +226,11 @@
     <div class="pad"><div class="banner info">${ic('shield', 's')}<span>Данные не копируются: мы только связываем заявку с вашим аккаунтом. Прежние переписки в Telegram здесь не показываются.</span></div></div>
     <div class="sticky stack" style="--gap:8px"><button class="btn primary block" data-go="after-login">Да, это я</button><button class="btn secondary block" data-go="after-login">Нет, не моя</button></div>`);
 
-  S.apply = () => phone(`
-    ${appbar('Отправка заявки', 'program:hotel')}
-    <div class="pad acc-amber"><div class="card row" style="--gap:12px"><span class="dir-tile" style="width:56px;min-height:56px;padding:10px">${figure('var(--a-solid)')}</span><div class="stack" style="--gap:2px"><span class="label">Сезон в отеле на море</span><span class="body-s muted">🇹🇷 Турция · 3–6 мес</span></div></div></div>
+  S.apply = (s) => {
+    const p = prog(s.slug || 'hotel');
+    return phone(`
+    ${appbar('Отправка заявки', 'program:' + p.slug)}
+    <div class="pad acc-${p.acc}"><div class="card row" style="--gap:12px"><span class="dir-tile" style="width:56px;min-height:56px;padding:10px">${figure('var(--a-solid)')}</span><div class="stack" style="--gap:2px"><span class="label">${p.title}</span><span class="body-s muted">${p.flag} ${p.country} · ${p.term}</span></div></div></div>
     <div class="pad stack"><div class="row between"><h2 class="h2">Ваша анкета</h2><button class="btn ghost" data-go="fit:0">Изменить</button></div>
       <div class="list">${[['Возраст', '18–22'], ['Учёба', 'очно'], ['Английский', 'A1–A2'], ['Когда', 'летом 2027']].map(([k, v]) => `<div class="li"><span class="grow muted">${k}</span><span class="label">${v}</span></div>`).join('')}</div></div>
     <div class="pad stack"><div class="field"><label>E-mail</label><div class="input row muted">anya@example.com</div></div>
@@ -227,21 +238,19 @@
       <div class="field"><label>Как удобнее связаться</label><div class="row wrap"><button class="chip on">${ic('mail', 's')}E-mail</button><button class="chip">${ic('phone', 's')}Звонок</button><button class="chip">Telegram</button></div></div>
       <div class="check"><span class="box">${ic('check', 's')}</span><span class="body-s">Согласен(на) передать анкету менеджеру Student Agency</span></div></div>
     <div class="sticky"><button class="btn primary block" data-go="applied">Отправить заявку</button></div>`);
+  };
 
-  S.applied = () => phone(`
-    <div class="pad stack" style="--gap:14px;margin-top:80px;align-items:center;text-align:center">
-      <div style="width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:var(--success-soft);color:var(--success)">${ic('check')}</div>
-      <h1 class="h1">Заявка отправлена</h1><p class="muted">Менеджер изучит анкету и свяжется с вами по e-mail. Обычно — в течение рабочего дня.</p></div>
-    <div class="pad"><div class="card stack" style="--gap:8px"><span class="label">Узнавать о статусе сразу?</span><p class="body-s muted">Пришлём уведомление, когда статус изменится. Без рекламы.</p><button class="btn secondary m">Включить уведомления</button></div></div>
-    <div class="sticky"><button class="btn primary block" data-go="application">Открыть заявку</button></div>`);
+  S.applied = (s) => S.application(s, 'receipt');
 
-  S.application = () => {
+  S.application = (s, mode) => {
+    const p = prog(s.applicationSlug || s.slug || 'hotel');
+    const receipt = mode === 'receipt';
     const steps = [['Анкета', 'Заполнена', 'done'], ['Отправлена', '30 ноября, 14:20', 'done'], ['У менеджера', 'Менеджер изучает анкету и свяжется с вами по e-mail. Что дальше: короткий разговор о программе и сроках.', 'now'], ['Оформление', 'Документы, собеседование, виза', ''], ['Готово к поездке', '', '']];
     return phone(`
       ${appbar('Моя заявка', 'cabinet')}
-      <div class="pad acc-amber"><div class="card stack" style="--gap:6px"><span class="tag acc" style="align-self:flex-start">Отели и курорты</span><span class="h3">Сезон в отеле на море</span><span class="body-s muted">Отправлена 30 ноября</span></div></div>
+      <div class="pad">${receipt ? `<div class="card stack receipt" role="status"><span class="receipt-check">${ic('check')}</span><h2 class="h2">Заявка отправлена</h2><span class="h3">${p.title}</span><span class="body-s">Отправлена 30 ноября</span><p class="body-s">Демо: заявка сохранена в этом сеансе и не отправлена менеджеру.</p></div>` : `<div class="card stack" style="--gap:6px"><span class="h3">${p.title}</span><span class="body-s muted">Отправлена 30 ноября</span></div>`}</div>
       <div class="pad timeline">${steps.map(([t, d, st], k) => `<div class="step ${st}"><div class="trk"><span class="node">${st === 'done' ? ic('check', 's') : ''}</span>${k < steps.length - 1 ? '<span class="line"></span>' : ''}</div><div class="body stack" style="--gap:2px"><span class="label">${t}</span>${d ? `<span class="body-s muted">${d}</span>` : ''}</div></div>`).join('')}</div>
-      <div class="pad stack" style="--gap:8px"><button class="btn secondary block" data-go="vita">${ic('chat', 's')}Спросить Виту</button><button class="btn secondary block" data-go="contact">${ic('headset', 's')}Связаться с менеджером</button><button class="btn ghost">Отозвать заявку</button></div>`, 'cabinet');
+      <div class="pad stack" style="--gap:8px"><button class="btn secondary block" data-go="vita">${ic('chat', 's')}Спросить Виту</button><button class="btn secondary block" data-go="contact">${ic('headset', 's')}Связаться с менеджером</button><button class="btn ghost">Отозвать заявку</button></div>`);
   };
 
   S.vita = (s) => {
@@ -276,13 +285,13 @@
     return phone(`
       ${appbar('Кабинет', null, `<button class="iconbtn" data-go="notifications" aria-label="Уведомления">${ic('bell')}${s.applied ? '<span class="dot"></span>' : ''}</button>`)}
       <div class="pad row" style="--gap:14px"><span class="avatar">А</span><div class="stack" style="--gap:2px"><span class="h3">Аня</span><span class="body-s muted">anya•••@example.com</span></div></div>
-      ${s.applied ? `<div class="pad"><button class="card stack" data-go="application" style="--gap:6px;border:0;text-align:left;width:100%;color:inherit"><span class="overline">Заявка</span><span class="label">Сезон в отеле на море</span><span class="badge b-info">У менеджера</span></button></div>` : ''}
+      ${s.applied ? `<div class="pad"><button class="card stack" data-go="application" style="--gap:6px;border:0;text-align:left;width:100%;color:inherit"><span class="overline">Заявка</span><span class="label">${prog(s.applicationSlug || s.slug || "hotel").title}</span><span class="badge b-info">У менеджера</span></button></div>` : ''}
       <div class="pad list">${[['doc', 'Моя анкета', `${QUESTIONS.length} из ${QUESTIONS.length} ответов`, 'fit:0'], ['bell', 'Уведомления', '', 'notifications'], ['shield', 'Согласия', 'Обработка данных, новости', 'consent'], ['user', 'Мои данные', 'Скачать или удалить', ''], ['help', 'Помощь и вопросы', '', ''], ['headset', 'Связаться с менеджером', '', 'contact']].map(([i, t, d, g]) => `<button class="li" ${g ? `data-go="${g}"` : ''}>${ic(i)}<span class="grow stack" style="--gap:0"><span>${t}</span>${d ? `<span class="body-s muted">${d}</span>` : ''}</span>${ic('chev', 's muted')}</button>`).join('')}</div>
       <div class="pad list"><button class="li">${ic('logout')}<span class="grow">Выйти</span></button></div>`, 'cabinet');
   };
 
-  S.contact = () => phone(`
-    ${appbar('Связаться с менеджером', 'cabinet')}
+  S.contact = (s) => phone(`
+    ${appbar('Связаться с менеджером', s.contactBack || 'cabinet')}
     <div class="pad"><p class="muted">Менеджер ответит в рабочее время. Чат с менеджером в приложении появится позже.</p></div>
     <div class="pad stack"><div class="field"><label>Как с вами связаться</label><div class="stack" style="--gap:8px">
       <button class="option on"><span class="radio"></span>${ic('mail', 's')}E-mail · anya•••@example.com</button>
@@ -295,11 +304,66 @@
     <div class="pad stack" style="--gap:14px;margin-top:100px;align-items:center;text-align:center">
       <div style="width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:var(--primary-soft);color:var(--primary)">${ic('headset')}</div>
       <h1 class="h1">Запрос у менеджера</h1><p class="muted">Ответим на e-mail в рабочее время. Статус запроса — в Кабинете.</p></div>
-    <div class="sticky"><button class="btn primary block" data-go="cabinet">В Кабинет</button></div>`, 'cabinet');
+    <div class="sticky"><button class="btn primary block" data-go="cabinet">В Кабинет</button></div>`);
 
   S.notifications = () => phone(`
     ${appbar('Уведомления', 'cabinet')}
-    <div class="pad list">${[['clipboard', 'Статус заявки изменился', 'Сезон в отеле на море: у менеджера', '5 мин'], ['chat', 'Ответ команды', 'На ваш вопрос о визе', '1 ч'], ['sparkle', 'Открыт набор', 'Вожатый в летнем лагере', 'вчера']].map(([i, t, d, w], k) => `<div class="li"><span class="vita-ava">${ic(i === 'clipboard' ? 'doc' : i)}</span><span class="grow stack" style="--gap:0"><span class="label">${t}</span><span class="body-s muted">${d}</span></span><span class="caption muted">${w}</span>${k === 0 ? '<span class="badge b-no plain" style="padding:0;width:8px;height:8px;border-radius:50%;background:var(--danger)" aria-label="не прочитано"></span>' : ''}</div>`).join('')}</div>`, 'cabinet');
+    <div class="pad list">${[['clipboard', 'Статус заявки изменился', 'Сезон в отеле на море: у менеджера', '5 мин'], ['chat', 'Ответ команды', 'На ваш вопрос о визе', '1 ч'], ['sparkle', 'Открыт набор', 'Вожатый в летнем лагере', 'вчера']].map(([i, t, d, w], k) => `<div class="li"><span class="vita-ava">${ic(i === 'clipboard' ? 'doc' : i)}</span><span class="grow stack" style="--gap:0"><span class="label">${t}</span><span class="body-s muted">${d}</span></span><span class="caption muted">${w}</span>${k === 0 ? '<span class="badge b-no plain" style="padding:0;width:8px;height:8px;border-radius:50%;background:var(--danger)" aria-label="не прочитано"></span>' : ''}</div>`).join('')}</div>`);
+
+  const MORE = [
+    ['faq', 'help', 'Частые вопросы', 'Поиск и категории'],
+    ['questionnaire', 'doc', 'Анкета', 'Создать, отправить, мои анкеты · демо'],
+    ['directions', 'globe', 'Программы и направления', 'Описания программ'],
+    ['process', 'list', 'Оформление', 'Этапы и документы'],
+    ['contact', 'headset', 'Контакты и менеджер', 'Написать или позвонить'],
+    ['about', 'info', 'О Student Agency', 'Кто мы'],
+    ['privacy', 'shield', 'Согласие и политика', 'Персональные данные, 152-ФЗ'],
+    ['settings', 'settings', 'Настройки', 'Тема оформления']
+  ];
+  const STUB = 'Заглушка: текст готовит команда Student Agency. Цен и условий здесь нет.';
+  const moreList = () => `<div class="list" data-more-list>${MORE.map(([r, i, title, sub]) => `<button class="li" type="button" data-go="${r}">${ic(i)}<span class="grow stack" style="--gap:2px"><span class="label">${title}</span><span class="body-s muted">${sub}</span></span>${ic('chev', 's muted')}</button>`).join('')}</div>`;
+  S.more = () => phone(`${appbar('Ещё', null)}<div class="pad stack">${moreList()}<p class="caption muted">Демонстрационные данные: программы и тексты вымышленные.</p></div>`, 'more');
+  const infoScreen = (title, body, back = 'more') => phone(`${appbar(title, back)}<div class="pad stack">${body}</div>`);
+  const FAQ_CATEGORIES = [['programs','Программы'],['documents','Документы'],['process','Оформление'],['app','Приложение']];
+  const FAQ = [
+    ['programs', 'Кому подходят программы?', STUB + ' Предварительно проверить себя можно в разделе «Подбор».'],
+    ['programs', 'Какой нужен уровень английского?', STUB + ' Требования свои у каждой программы.'],
+    ['programs', 'Можно ли поехать, если я не студент?', STUB],
+    ['documents', 'Какие документы понадобятся?', STUB + ' Перечень зависит от программы — его назовёт менеджер.'],
+    ['documents', 'Помогаете ли вы с визой?', STUB],
+    ['process', 'С чего начать оформление?', STUB + ' Этапы описаны в разделе «Оформление».'],
+    ['process', 'Как связаться с менеджером?', 'Через раздел «Контакты и менеджер» или из чата с Витой.'],
+    ['app', 'Где хранятся мои ответы в подборе?', 'Только в памяти приложения: никуда не отправляются и исчезают после закрытия.'],
+    ['app', 'Как включить тёмную тему?', 'В разделе «Ещё» → «Настройки».']
+  ];
+  S.faq = () => infoScreen('Частые вопросы', `<div data-faq>
+    <input class="input" type="search" aria-label="Поиск по вопросам" placeholder="Поиск по вопросам" maxlength="80" data-faq-search>
+    <div class="row wrap" style="margin:12px 0">${[['','Все'],...FAQ_CATEGORIES].map(([key,title]) => `<button type="button" class="chip${key ? '' : ' on'}" data-faq-category="${key}" aria-pressed="${!key}">${title}</button>`).join('')}</div>
+    <div class="stack" data-faq-list>${FAQ.map(([key,q,a]) => `<details class="card" data-faq-item="${key}"><summary class="label">${q}</summary><p class="body-s">${a}</p></details>`).join('')}</div>
+    <div class="stack" data-faq-empty hidden><p class="muted" role="status">Ничего не нашли. Измените запрос или задайте вопрос менеджеру.</p><button class="btn secondary" data-go="contact">Спросить менеджера</button></div>
+    </div>`);
+  S.questionnaire = (s) => infoScreen('Анкета', `<div class="banner info">Демо: анкета никуда не отправляется. Закроете прототип — анкеты исчезнут.</div><h2 class="h2">Мои анкеты</h2>
+    ${(s.questionnaires || []).map((q,i) => `<button class="card li" data-go="questionnaire-edit:${i}"><span class="grow">Анкета № ${i+1}</span><span class="badge b-info">${q.sent ? 'Отправлена (демо)' : 'Черновик'}</span>${ic('chev','s')}</button>`).join('') || '<p class="muted">Анкет пока нет.</p>'}
+    <button class="btn primary" data-go="questionnaire-new">Создать анкету</button>`);
+  const FORM_FIELDS = [
+    ['direction','Направление',DIRS.map(d => d.title)],
+    ['period','Когда готовы поехать',['Летом','Осенью или зимой','В любое время','Пока не знаю']],
+    ['english','Уровень английского',['Не знаю английский','A1–A2','B1','B2','C1+']],
+    ['student','Учитесь очно?',['Да','Нет']]
+  ];
+  S['questionnaire-edit'] = (s, arg) => {
+    const q = (s.questionnaires || [])[Number(arg)];
+    if (!q) return infoScreen('Анкета', '<p class="muted">Анкета не найдена.</p>', 'questionnaire');
+    return infoScreen('Анкета № ' + (Number(arg)+1), `<p class="muted">Демо: не указывайте личные данные. Ничего не отправляется.</p>
+      <form class="stack" data-questionnaire="${Number(arg)}">${FORM_FIELDS.map(([key,title,options]) => `<label class="field"><span>${title}</span><select class="input" name="${key}" required><option value="">Выберите</option>${options.map(o => `<option${q[key] === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label>`).join('')}
+      <button class="btn secondary" type="button" data-questionnaire-save>Сохранить черновик</button><button class="btn primary" type="submit">Отправить (демо)</button>
+      <button class="btn ghost" type="button" data-questionnaire-delete>Удалить</button><p class="body-s muted" role="status" data-questionnaire-note></p></form>`, 'questionnaire');
+  };
+  S.directions = (s) => infoScreen('Программы и направления', `<p class="muted">Демонстрационные описания: программы вымышленные, цен и условий нет.</p>${DIRS.map(d => `<div class="stack"><h2 class="h2">${d.title}</h2>${PROGRAMS.filter(p => p.dir === d.title).map(p => pcard(p,s)).join('') || '<p class="muted">В макете пока нет программ этого направления.</p>'}</div>`).join('')}`);
+  S.process = () => infoScreen('Оформление', `<p class="muted">${STUB}</p><div class="card stack"><h2 class="h2">Этапы</h2><ol>${['Подбор программы и заявка','Разговор с менеджером','Документы','Оформление по программе','Подготовка к поездке'].map(t => '<li>'+t+'</li>').join('')}</ol></div><div class="card stack"><h2 class="h2">Документы</h2><p class="muted">Точный перечень зависит от программы и страны — его назовёт менеджер. Ниже — заглушка.</p><ul><li>Документ, удостоверяющий личность</li><li>Подтверждение учёбы — для студенческих программ</li><li>Анкета участника</li></ul></div>`);
+  S.about = () => infoScreen('О Student Agency', `<p class="muted">${STUB}</p>`);
+  S.privacy = () => infoScreen('Согласие и политика', `<p>Как мы обращаемся с персональными данными (152-ФЗ).</p><p class="warn">Текст политики и согласия готовит юрист. До его утверждения это заглушка.</p>${['Какие данные мы собираем','Зачем','Где хранятся','Как отозвать согласие'].map(t => `<div class="card stack"><h2 class="h3">${t}</h2><p class="muted">${STUB}</p></div>`).join('')}`);
+  S.settings = (s) => infoScreen('Настройки', `<div class="stack" role="radiogroup" aria-label="Тема оформления"><span class="label">Тема оформления</span>${[['system','Как в системе'],['light','Светлая'],['dark','Тёмная']].map(([v,t]) => `<button class="option${(s.themePreference || 'system') === v ? ' on' : ''}" type="button" role="radio" aria-checked="${(s.themePreference || 'system') === v}" data-pref-theme="${v}"><span class="radio"></span>${t}</button>`).join('')}</div><p class="muted">Тема меняется только в прототипе.</p>`);
 
   S.offline = (s) => {
     const html = S.catalog(s);
@@ -309,11 +373,7 @@
   // ---------- широкие экраны ----------
   const W = {};
   const browser = (url) => `<div class="browserbar"><i></i><i></i><i></i><span class="url">${url}</span></div>`;
-  const topnav = (on, user) => `<header class="topnav"><span class="logo">${figure('var(--accent-blue-solid)')}Student Agency</span>
-    ${[['home', 'Главная'], ['catalog', 'Программы'], ['vita', 'Вита'], ['cabinet', 'Кабинет']].map(([r, t]) => `<a href="#" class="${on === r ? 'on' : ''}">${t}</a>`).join('')}
-    <span class="grow"></span>${user ? `<button class="iconbtn" aria-label="Уведомления">${ic('bell')}<span class="dot"></span></button><span class="avatar" style="width:40px;height:40px;font-size:16px">А</span>` : '<button class="btn primary m">Войти</button>'}</header>`;
-
-  W.home = (s) => `${browser('app.example.com')}${topnav('home', s.user)}<div class="wide-body"><main class="wide-main">
+  W.home = (s) => `${browser('app.example.com')}<div class="wide-body">${tabs('home', null, true)}<main class="wide-main">
     <div class="row between"><div class="stack" style="--gap:4px"><span class="muted">Student Agency</span><h1 class="display">Куда поедем?</h1></div></div>
     <div class="card nextstep row" style="--gap:24px;padding:24px;flex-direction:row"><div class="grow stack" style="--gap:6px"><span class="overline">С чего начать</span><span class="h2">Подберём программу за 2 минуты</span><p class="muted">${questionsText()} — без регистрации. Покажем, что подходит, и объясним почему.</p></div><button class="btn primary">Подобрать программу</button></div>
     <div class="stack" style="--gap:12px"><p class="overline">Направления</p><div class="row" style="--gap:12px">${DIRS.map((d) => `<button class="dir-tile acc-${d.acc}" style="width:auto;flex:1">${figure('var(--a-solid)')}${d.title}</button>`).join('')}</div></div>
@@ -322,8 +382,8 @@
 
   W.program = (s) => {
     const p = prog('hotel');
-    return `${browser('app.example.com/programs/hotel')}${topnav('catalog', s.user)}<div class="wide-body"><main class="wide-main" style="overflow:hidden">
-    <span class="body-s muted">Программы › ${p.dir}</span>
+    return `${browser('app.example.com/programs/hotel')}<div class="wide-body"><main class="wide-main" style="overflow:hidden">
+    <button class="btn ghost wide-back" data-go="catalog">${ic('back','s')}Назад к подбору</button>
     <div class="cols"><div class="stack" style="--gap:20px"><div class="acc-${p.acc}"><div class="cover" style="aspect-ratio:21/9">${coverArt()}<span class="tag">${p.dir}</span></div></div>
       <h1 class="h1">${p.title}</h1>
       <div class="grid2" style="grid-template-columns:repeat(4,1fr)">${[['Страна', p.flag + ' ' + p.country], ['Срок', p.term], ['Возраст', p.age], ['Язык', p.lang]].map(([k, v]) => `<div class="fact"><span class="caption muted">${k}</span><span class="label">${v}</span></div>`).join('')}</div>
@@ -332,17 +392,17 @@
   </main></div>`;
   };
 
-  W.application = () => `${browser('app.example.com/me/applications/1')}${topnav('cabinet', true)}<div class="wide-body">
-    <nav class="sidenav" aria-label="Кабинет">${[['home', 'Главная'], ['doc', 'Мои заявки', 1], ['chat', 'Вита'], ['sparkle', 'Моя анкета'], ['bell', 'Уведомления'], ['user', 'Профиль'], ['headset', 'Связаться с менеджером']].map(([i, t, on]) => `<a href="#" class="${on ? 'on' : ''}">${ic(i, 's')}${t}</a>`).join('')}</nav>
-    <main class="wide-main" style="max-width:none"><div class="stack" style="--gap:4px"><span class="body-s muted">Мои заявки</span><h1 class="h1">Сезон в отеле на море</h1></div>
+  W.application = () => `${browser('app.example.com/me/applications/1')}<div class="wide-body">
+    <main class="wide-main" style="max-width:none"><div class="stack" style="--gap:4px"><button class="btn ghost wide-back" data-go="cabinet">${ic('back','s')}Назад в кабинет</button><h1 class="h1">Сезон в отеле на море</h1></div>
       <div class="cols" style="grid-template-columns:1fr 1fr"><div class="card"><div class="timeline">${[['Анкета', 'Заполнена', 'done'], ['Отправлена', '30 ноября, 14:20', 'done'], ['У менеджера', 'Менеджер изучает анкету и свяжется с вами по e-mail.', 'now'], ['Оформление', '', ''], ['Готово к поездке', '', '']].map(([t, d, st], k) => `<div class="step ${st}"><div class="trk"><span class="node">${st === 'done' ? ic('check', 's') : ''}</span>${k < 4 ? '<span class="line"></span>' : ''}</div><div class="body stack" style="--gap:2px"><span class="label">${t}</span>${d ? `<span class="body-s muted">${d}</span>` : ''}</div></div>`).join('')}</div></div>
       <div class="stack"><div class="card stack" style="--gap:8px"><span class="overline">Что дальше</span><p>Короткий разговор с менеджером о программе и сроках. Подготовьте вопросы — или задайте их Вите заранее.</p></div>
         <div class="card stack" style="--gap:8px"><span class="overline">Нужна помощь?</span><button class="btn secondary block">${ic('chat', 's')}Спросить Виту</button><button class="btn secondary block">${ic('headset', 's')}Связаться с менеджером</button></div></div></div></main></div>`;
 
-  W.tablet = (s) => `<div class="wide-body"><nav class="rail" aria-label="Разделы">${[['home', 'home', 'Главная'], ['catalog', 'compass', 'Программы', 1], ['vita', 'chat', 'Вита'], ['cabinet', 'user', 'Кабинет']].map(([r, i, t, on]) => `<button class="tab${on ? ' on' : ''}">${ic(i)}${t}</button>`).join('')}</nav>
-    <main class="wide-main" style="padding:24px"><div class="row between"><h1 class="h1">Программы</h1>${catalogReset}</div><div class="input row" style="--gap:10px">${ic('search', 's')}<span class="muted">Страна, работа, программа…</span></div>
+  W.more = () => `${browser('app.example.com/more')}<div class="wide-body">${tabs('more', null, true)}<main class="wide-main"><h1 class="h1">Ещё</h1>${moreList()}</main></div>`;
+  W.tablet = (s) => `<div class="wide-body">
+    <main class="wide-main" style="padding:24px"><div class="row between"><h1 class="h1">Подбор</h1>${catalogReset}</div><div class="input row" style="--gap:10px">${ic('search', 's')}<span class="muted">Страна, работа, программа…</span></div>
     <div class="row wrap" data-catalog-chips>${chipButtons()}</div>
-    <div class="grid2">${PROGRAMS.map((p) => pcard(p, s)).join('')}</div>${catalogEmpty(false)}</main></div>`;
+    <div class="grid2">${PROGRAMS.map((p) => pcard(p, s)).join('')}</div>${catalogEmpty(false)}</main></div>${tabs('catalog')}`;
 
   // Одна логика для телефона (S.catalog, в т. ч. «Нет связи») и планшета/десктопа (W.tablet): делегирование событий,
   // поэтому работает после любой перерисовки. Поле поиска, если страница его подставила (прототип), учитывается вместе с чипами;
@@ -386,5 +446,5 @@
     global.document.addEventListener('input', (e) => { const root = catalogRoot(e.target); if (root) applyCatalog(root); });
   }
 
-  global.SA = { S, W, PROGRAMS, QUESTIONS, ic, catalogMatch, CATALOG_CHIPS };
+  global.SA = { S, W, PROGRAMS, QUESTIONS, ic, catalogMatch, CATALOG_CHIPS, NAV, MORE };
 })(window);

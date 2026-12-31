@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; script-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Student Agency — демо приложения</title>
+<link rel="stylesheet" href="docs/web/tokens.css">
+<link rel="stylesheet" href="docs/web/ui.css">
+<style>
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:var(--type-body)}
+main{max-width:640px;margin:auto;padding:32px 16px 48px;display:grid;gap:24px}
+.logo{font:var(--type-h2);display:flex;align-items:center;gap:10px}.logo svg{width:32px;height:32px}
+.intro{display:grid;gap:10px}.intro h1,.intro p{margin:0}
+nav{display:grid;gap:12px}.choice{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;box-shadow:var(--shadow-1);display:grid;gap:8px}.choice p{margin:0}.choice .btn{width:100%;min-height:48px;justify-content:center;text-align:center}
+small{color:var(--text-secondary)}
+</style>
+</head>
+<body>
+<main>
+<div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="7" r="5" fill="var(--accent-blue-solid)"/><path d="M6 30c0-9 4-15 10-15s10 6 10 15z" fill="var(--accent-blue-solid)"/></svg>Student Agency</div>
+<div class="intro"><span class="overline muted">Демонстрационная версия · этап 5</span><h1 class="display">Приложение Student Agency</h1><p class="muted">Попробуйте навигацию, сравните экраны и выберите оформление. Данные вымышленные, заявки и сообщения никуда не отправляются.</p></div>
+<nav aria-label="Демонстрационные материалы">
+<article class="choice"><a class="btn primary" href="docs/prototype/index.html">Интерактивный прототип</a><p class="body-s muted">Пять вкладок, подбор программ, кабинет, Вита и раздел «Ещё».</p></article>
+<article class="choice"><a class="btn secondary" href="docs/mockups/index.html">Макеты экранов</a><p class="body-s muted">Телефон, планшет и компьютер, светлая и тёмная темы.</p></article>
+<article class="choice"><a class="btn secondary" href="docs/directions/index.html">Варианты дизайна</a><p class="body-s muted">Три визуальных направления главного экрана.</p></article>
+</nav>
+<small>Только для проверки дизайна. Рабочие программы, база данных и консультант не подключены.</small>
+</main>
+</body>
+</html>
