@@ -7,6 +7,7 @@ import { type Direction } from '@/data/schemas';
 import { DirectionTile } from '@/ui/program';
 import { isPublicShell } from '@/config/public-shell';
 import { createVitaWeb, freshVitaId } from '@/services/vita-web';
+import { browserVitaStorage, createVitaHistoryStore, VITA_HISTORY_KEY, type VitaHistory, type VitaTurn } from '@/services/vita-history';
 import { MORE_SECTIONS } from '@/navigation/more';
 import { strings } from '@/strings';
 import { TOUCH_MIN, MAX_FONT_SCALE, useTheme } from '@/theme';
@@ -148,57 +149,43 @@ export function PublicCabinet() {
   </Screen>;
 }
 
-type VitaTurn = { id: string; from: 'me' | 'vita'; text: string };
-type VitaHistory = { sessionId: string; turns: VitaTurn[]; pending: { id: string; text: string } | null };
-const VITA_HISTORY_KEY = 'student-agency/app-vita/v1';
 const vitaWeb = createVitaWeb();
-const newVitaHistory=():VitaHistory=>({sessionId:'sa-app-'+freshVitaId(),turns:[],pending:null});
-function restoreVitaHistory():VitaHistory {
-  try {
-    const raw=globalThis.sessionStorage?.getItem(VITA_HISTORY_KEY);
-    if(raw){
-      const x=JSON.parse(raw) as VitaHistory;
-      if(/^sa-app-[a-zA-Z0-9-]{16,80}$/.test(x.sessionId)&&Array.isArray(x.turns)&&x.turns.length<=60&&x.turns.every(m=>typeof m.id==='string'&&['me','vita'].includes(m.from)&&typeof m.text==='string'&&m.text.length<=16000)&&(!x.pending||(typeof x.pending.id==='string'&&typeof x.pending.text==='string'&&x.pending.text.length<=2000))) return x;
-    }
-  } catch { /* memory-only when storage is disabled */ }
-  return newVitaHistory();
-}
-function saveVitaHistory(value:VitaHistory){try {globalThis.sessionStorage?.setItem(VITA_HISTORY_KEY,JSON.stringify(value));}catch{/* memory-only */}}
 export function PublicVita() {
   const t=useTheme();
-  const [history,setHistory]=useState<VitaHistory|null>(null),[draft,setDraft]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const current=useRef<VitaHistory|null>(null),active=useRef<AbortController|null>(null),scroll=useRef<ScrollViewInstance>(null);
-  const update=(value:VitaHistory)=>{current.current=value;saveVitaHistory(value);setHistory(value);};
+  const [history,setHistory]=useState<VitaHistory|null>(null),[draft,setDraft]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[storageWarning,setStorageWarning]=useState(false);
+  const current=useRef<VitaHistory|null>(null),active=useRef<AbortController|null>(null),scroll=useRef<ScrollViewInstance>(null),storage=useRef<ReturnType<typeof createVitaHistoryStore>|null>(null);
+  const update=(value:VitaHistory)=>{current.current=value;setStorageWarning(!(storage.current?.save(value)??false));setHistory(value);};
   useEffect(()=>{
-    const hydrate=setTimeout(()=>{try{const h=restoreVitaHistory();current.current=h;setHistory(h);if(h.pending)setError('Ответ не подтверждён. Можно повторить запрос.');}catch{setError('Не удалось создать безопасную сессию чата.');}},0);
-    return ()=>{clearTimeout(hydrate);active.current?.abort();active.current=null;};
+    const sync=()=>{if(active.current)return;try{const store=storage.current??createVitaHistoryStore(browserVitaStorage('localStorage'),browserVitaStorage('sessionStorage'),()=> 'sa-app-'+freshVitaId());storage.current=store;const h=store.restore();current.current=h;setHistory(h);setStorageWarning(!store.isPersistent());setError(h.pending?'Ответ не подтверждён. Можно повторить запрос.':'');}catch{setError('Не удалось создать безопасную сессию чата.');}};
+    const hydrate=setTimeout(sync,0);const onStorage=(e:StorageEvent)=>{if(e.key===VITA_HISTORY_KEY)sync();};globalThis.addEventListener?.('storage',onStorage);
+    return ()=>{clearTimeout(hydrate);globalThis.removeEventListener?.('storage',onStorage);active.current?.abort();active.current=null;};
   },[]);
   const ask=async(retry=false)=>{
     const h=current.current;if(!h||active.current)return;
     const value=retry?h.pending?.text:draft.trim();if(!value||value.length>2000)return;
     // Never automatically resubmit failed requests. Explicit retry keeps the original message ID.
     let id:string;try{id=retry&&h.pending?h.pending.id:freshVitaId();}catch{setError('Не удалось создать сообщение.');return;}
-    const pending={id,text:value};const next:VitaHistory={...h,pending,turns:retry?h.turns:[...h.turns,{id,from:'me',text:value}].slice(-60) as VitaTurn[]};
+    const pending={id,text:value};const next:VitaHistory={...h,pending,turns:retry?h.turns:[...h.turns,{id,from:'me',text:value}] as VitaTurn[]};
     const controller=new AbortController();active.current=controller;update(next);setDraft('');setError('');setBusy(true);
     try{
       const output=await vitaWeb.send(value,h.sessionId,id,controller.signal);
       if(active.current!==controller)return;
-      update({...next,pending:null,turns:[...next.turns,{id:id+'-reply',from:'vita',text:output}].slice(-60) as VitaTurn[]});
-    }catch{if(active.current===controller)setError('Не удалось получить ответ Виты. Повторите запрос или начните новый чат.');}
+      update({...next,pending:null,turns:[...next.turns,{id:id+'-reply',from:'vita',text:output}] as VitaTurn[]});
+    }catch{if(active.current===controller)setError('Не удалось получить ответ Виты. Повторите запрос или продолжите разговор.');}
     finally{if(active.current===controller){active.current=null;setBusy(false);}}
   };
-  const reset=()=>{if(active.current)return;try{update(newVitaHistory());setDraft('');setError('');}catch{setError('Не удалось создать новую сессию.');}};
+  const skipRetry=()=>{const h=current.current;if(!active.current&&h?.pending){update({...h,pending:null});setError('');}};
   const disabled=!history||busy||!draft.trim()||!!history.pending;
   return <Screen scroll={false} footer={<View testID="shell-vita-composer" style={{flexDirection:'row',gap:8,alignItems:'center'}}>
     <TextInput testID="shell-vita-input" multiline numberOfLines={1} autoComplete="off" importantForAutofill="no" blurOnSubmit={true} value={draft} onChangeText={v=>setDraft(v.slice(0,2000))} editable={!!history&&!busy&&!history.pending} accessibilityLabel="Сообщение Вите" placeholder="Написать Вите…" placeholderTextColor={t.color['text-secondary']} maxFontSizeMultiplier={MAX_FONT_SCALE} onSubmitEditing={()=>{if(!disabled)void ask();}} style={[t.type('body'),{flex:1,minHeight:TOUCH_MIN,maxHeight:TOUCH_MIN*2,borderRadius:TOUCH_MIN/2,paddingHorizontal:16,paddingVertical:10,color:t.color.text,backgroundColor:t.color['surface-sunken'],borderWidth:1.5,borderColor:t.color['border-strong']}]}/>
     <Pressable testID="shell-vita-send" disabled={disabled} accessibilityRole="button" accessibilityLabel="Отправить сообщение" accessibilityState={{disabled}} onPress={()=>void ask()} style={{width:TOUCH_MIN,height:TOUCH_MIN,borderRadius:TOUCH_MIN/2,backgroundColor:disabled?t.color['surface-sunken']:t.color.primary,alignItems:'center',justifyContent:'center'}}><Icon name="send" size={20} color={disabled?t.color['text-secondary']:t.color['on-primary']}/></Pressable>
   </View>}>
-    <View style={{gap:2}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text variant="h1" role="header">Вита</Text>{!busy&&history?<Button kind="ghost" label="Новый чат" onPress={reset} testID="shell-vita-new"/>:null}</View><Text variant="body-s" color="text-secondary">ИИ-консультант Student Agency</Text><Text variant="caption" color="text-secondary">Версия в разработке. Не отправляйте документы и контактные данные.</Text></View>
+    <View style={{gap:2}}><Text variant="h1" role="header">Вита</Text><Text variant="body-s" color="text-secondary">ИИ-консультант Student Agency</Text><Text variant="caption" color="text-secondary">Версия в разработке. Переписка сохраняется в этом браузере. Не отправляйте документы и контакты.</Text>{storageWarning?<Text variant="caption" color="text-secondary">Постоянное хранилище недоступно: история может потеряться после закрытия страницы.</Text>:null}</View>
     <ScrollView ref={scroll} style={{flex:1}} contentContainerStyle={{gap:10,paddingVertical:8}} onContentSizeChange={()=>scroll.current?.scrollToEnd({animated:true})} accessibilityLiveRegion="polite">
       <View style={{alignSelf:'flex-start',maxWidth:'85%',padding:12,borderRadius:18,backgroundColor:t.color.surface,borderWidth:1,borderColor:t.color.border}}><Text variant="body-s">Здравствуйте! Чем могу помочь? Спросите о программах Student Agency.</Text></View>
       {history?.turns.map(m=><View key={m.id} testID={m.from==='vita'?'shell-vita-reply':'shell-vita-user'} style={{alignSelf:m.from==='me'?'flex-end':'flex-start',maxWidth:'85%',padding:12,borderRadius:18,backgroundColor:m.from==='me'?t.color.primary:t.color.surface,borderWidth:m.from==='me'?0:1,borderColor:t.color.border}}><Text color={m.from==='me'?'on-primary':'text'}>{m.text}</Text></View>)}
       {busy?<Text variant="body-s" color="text-secondary" testID="shell-vita-thinking">Вита отвечает…</Text>:null}
-      {error?<View accessibilityRole="alert"><Text variant="body-s">{error}</Text>{history?.pending&&!busy?<Button kind="secondary" label="Повторить запрос" onPress={()=>void ask(true)} testID="shell-vita-retry"/>:null}</View>:null}
+      {error?<View accessibilityRole="alert"><Text variant="body-s">{error}</Text>{history?.pending&&!busy?<View style={{gap:6}}><Button kind="secondary" label="Повторить запрос" onPress={()=>void ask(true)} testID="shell-vita-retry"/><Button kind="ghost" label="Продолжить разговор" onPress={skipRetry} testID="shell-vita-skip"/></View>:null}</View>:null}
     </ScrollView>
   </Screen>;
 }
