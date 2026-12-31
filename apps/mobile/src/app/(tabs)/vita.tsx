@@ -1,3 +1,4 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
@@ -22,7 +23,7 @@ interface Msg {
  * вопрос передаётся на экран запроса менеджеру через состояние приложения, а не через адрес страницы.
  * Видимость вкладки — флаг vitaTab. История — только в памяти этого экрана.
  */
-export default function VitaScreen() {
+function VitaScreen() {
   const t = useTheme();
   const router = useRouter();
   const online = useOnline();
@@ -138,3 +139,5 @@ export default function VitaScreen() {
     </Screen>
   );
 }
+
+export default withPublicShell(VitaScreen, pendingScreen('Вита', 'ИИ-консультант ещё не подключён.', true));

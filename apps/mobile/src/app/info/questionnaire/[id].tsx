@@ -1,3 +1,4 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -20,7 +21,7 @@ const MISSING_LABEL: Record<RequiredField, string> = {
 };
 
 /** Анкета (демо): черновик → «Отправить (демо)». Данные только в памяти приложения, никуда не уходят. */
-export default function QuestionnaireScreen() {
+function QuestionnaireScreen() {
   const t = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -133,3 +134,5 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
     </View>
   );
 }
+
+export default withPublicShell(QuestionnaireScreen, pendingScreen('Анкета', 'Заполнение и отправка анкеты пока недоступны.'));

@@ -1,3 +1,4 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -12,7 +13,7 @@ import { errorText } from '@/ui/errors';
 const S = strings.auth;
 
 /** Вход по одноразовому коду на e-mail (мок): e-mail → код → «Это ваша заявка?» (если есть) → next. */
-export default function LoginScreen() {
+function LoginScreen() {
   const router = useRouter();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const target = safeNext(next);
@@ -105,3 +106,5 @@ export default function LoginScreen() {
     </Screen>
   );
 }
+
+export default withPublicShell(LoginScreen, pendingScreen('Вход', 'Авторизация пока не подключена.'));

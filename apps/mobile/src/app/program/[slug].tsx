@@ -1,3 +1,4 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -11,7 +12,7 @@ import { RecruitmentBadge, VerdictBadge, reasonText } from '@/ui/program';
 
 const S = strings.program;
 
-export default function ProgramScreen() {
+function ProgramScreen() {
   const t = useTheme();
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -118,3 +119,5 @@ export default function ProgramScreen() {
     </Screen>
   );
 }
+
+export default withPublicShell(ProgramScreen, pendingScreen('Программа', 'Актуальные программы появятся после подключения каталога.'));

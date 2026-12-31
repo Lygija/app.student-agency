@@ -1,3 +1,4 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { View } from 'react-native';
 import { strings } from '@/strings';
 import { useTheme } from '@/theme';
@@ -7,7 +8,7 @@ import { InfoScreen } from '@/ui/info';
 const S = strings.privacy;
 
 /** Согласие и политика (152-ФЗ) — структура разделов; текст пишет юрист, до утверждения — заглушка. */
-export default function PrivacyScreen() {
+function PrivacyScreen() {
   const t = useTheme();
   return (
     <InfoScreen title={S.title}>
@@ -24,3 +25,5 @@ export default function PrivacyScreen() {
     </InfoScreen>
   );
 }
+
+export default withPublicShell(PrivacyScreen, pendingScreen('Согласие и политика', 'Документы будут предоставлены до подключения сбора персональных данных.'));

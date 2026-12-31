@@ -1,3 +1,4 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { usePrefs } from '@/state/AppPrefs';
@@ -9,7 +10,7 @@ import { DemoNotice } from '@/ui/demo';
 const S = strings.questionnaire;
 
 /** Анкета (демо): мои анкеты и создание новой. Ничего не отправляется и не сохраняется. */
-export default function QuestionnaireListScreen() {
+function QuestionnaireListScreen() {
   const t = useTheme();
   const router = useRouter();
   const { questionnaires, createQuestionnaire } = usePrefs();
@@ -44,3 +45,5 @@ export default function QuestionnaireListScreen() {
     </Screen>
   );
 }
+
+export default withPublicShell(QuestionnaireListScreen, pendingScreen('Анкета', 'Заполнение и отправка анкеты пока недоступны.'));

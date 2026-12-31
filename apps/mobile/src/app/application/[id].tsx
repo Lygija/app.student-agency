@@ -1,5 +1,6 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { useLoad } from '@/data/RepositoryProvider';
 import { useApp } from '@/services/ServicesProvider';
@@ -12,11 +13,17 @@ import { errorText } from '@/ui/errors';
 
 const S = strings.application;
 
-export default function ApplicationScreen() {
+function ApplicationScreen() {
   const t = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { services, session } = useApp();
+  const { services, session, takeApplicationSubmission } = useApp();
+  const [receipt, setReceipt] = useState<{ owner: typeof session; id: string } | null>(null);
+  useFocusEffect(useCallback(() => {
+    const applicationId = String(id ?? '');
+    setReceipt(takeApplicationSubmission(session, applicationId) ? { owner: session, id: applicationId } : null);
+    return () => setReceipt(null);
+  }, [session, id, takeApplicationSubmission]));
   const [override, setOverride] = useState<Application | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { state, retry } = useLoad(async () => (session ? services.account.getApplication(session, String(id ?? '')) : null), [id, session?.email]);
@@ -28,6 +35,7 @@ export default function ApplicationScreen() {
   if (!app) return <Screen>{back}<Text variant="h2" role="header">{S.notFound}</Text></Screen>;
 
   const cur = currentStep(app.status);
+  const showReceipt = receipt?.owner === session && receipt?.id === app.id && !app.linked && cur >= 0;
   const withdraw = async () => {
     setError(null);
     try {
@@ -41,11 +49,25 @@ export default function ApplicationScreen() {
     <Screen>
       {back}
       <Text variant="h1" role="header">{S.title}</Text>
-      <Card>
-        <Text variant="h3">{app.programTitle}</Text>
-        <Text variant="body-s" color="text-secondary">{fmt(S.sent, { date: fmtDate(app.createdAt) })}</Text>
-        {app.linked ? <Badge tone="neutral" label={S.linked} /> : null}
-      </Card>
+      {showReceipt ? (
+        <View testID="application-sent-confirmation" accessibilityLiveRegion="polite">
+          <Card style={{ backgroundColor: t.color.primary, borderColor: t.color.primary, gap: t.space[3] }}>
+            <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.color['on-primary'], alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="check" size={28} color={t.color.primary} />
+            </View>
+            <Text variant="h2" role="header" color="on-primary">{S.receiptTitle}</Text>
+            <Text variant="h3" color="on-primary">{app.programTitle}</Text>
+            <Text variant="body-s" color="on-primary">{fmt(S.sent, { date: fmtDate(app.createdAt) })}</Text>
+            <Text variant="body-s" color="on-primary">{S.receiptDemo}</Text>
+          </Card>
+        </View>
+      ) : (
+        <Card>
+          <Text variant="h3">{app.programTitle}</Text>
+          <Text variant="body-s" color="text-secondary">{fmt(S.sent, { date: fmtDate(app.createdAt) })}</Text>
+          {app.linked ? <Badge tone="neutral" label={S.linked} /> : null}
+        </Card>
+      )}
 
       {cur < 0 ? (
         <Text testID="application-withdrawn" color="text-secondary">{S.withdrawn}</Text>
@@ -92,3 +114,5 @@ export default function ApplicationScreen() {
     </Screen>
   );
 }
+
+export default withPublicShell(ApplicationScreen, pendingScreen('Заявка', 'Просмотр и отправка заявок пока недоступны.'));

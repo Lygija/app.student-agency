@@ -1,5 +1,5 @@
-import { Pressable, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Circle, G, Path } from 'react-native-svg';
 import type { Direction, Program } from '@/data/schemas';
 import type { Reason, Verdict } from '@/domain/fit';
 import { fmt, strings } from '@/strings';
@@ -79,19 +79,38 @@ export function ProgramCard({
   program,
   direction,
   verdict,
+  variant = 'compact',
   onPress,
 }: {
   program: Program;
   direction?: Direction;
   verdict?: Verdict;
+  variant?: 'compact' | 'featured';
   onPress: () => void;
 }) {
   const t = useTheme();
   const acc = t.accent(direction?.accent ?? 'blue');
   const facts = [`${program.flag} ${program.country}`, program.term, fmt(S.program.ageValue, { min: program.ageMin, max: program.ageMax })];
   return (
-    <Card onPress={onPress} accessibilityLabel={`${program.title}. ${facts.join(', ')}. ${S.recruitment[program.recruitment]}`}>
-      {direction ? (
+    <Card onPress={onPress} accessibilityLabel={`${program.title}. ${facts.join(', ')}. ${S.recruitment[program.recruitment]}`} style={variant === 'featured' ? { flex: 1, padding: t.space[3] } : undefined}>
+      {variant === 'featured' ? (
+        <View testID={`program-cover-${program.slug}`} style={{ aspectRatio: 16 / 9, backgroundColor: acc.soft, borderRadius: t.radius.md, overflow: 'hidden', padding: t.space[2], alignItems: 'flex-start' }}>
+          {/* Обложка из макета A: фирменная фигура, без внешних изображений и новых данных. */}
+          <Svg width="100%" height="100%" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" accessible={false} pointerEvents="none">
+            <Circle cx={250} cy={40} r={70} fill={acc.solid} opacity={0.22} />
+            <Circle cx={60} cy={170} r={80} fill={acc.solid} opacity={0.16} />
+            <G transform="translate(150 50) scale(3.2)">
+              <Circle cx={16} cy={7} r={5} fill={acc.solid} />
+              <Path d="M6 30c0-9 4-15 10-15s10 6 10 15z" fill={acc.solid} />
+            </G>
+          </Svg>
+          {direction ? (
+            <View style={{ backgroundColor: t.color.surface, borderRadius: t.radius.sm, paddingHorizontal: t.space[2], paddingVertical: t.space[1], maxWidth: '100%' }}>
+              <Text variant="overline" style={{ color: acc.ink }}>{direction.title}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : direction ? (
         <View style={{ alignSelf: 'flex-start', backgroundColor: acc.soft, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
           <Text variant="overline" style={{ color: acc.ink }}>
             {direction.title}

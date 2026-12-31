@@ -1,3 +1,4 @@
+import { withPublicShell, PublicMore } from '@/ui/public-shell';
 import { useRouter } from 'expo-router';
 import { MORE_SECTIONS } from '@/navigation/more';
 import { strings } from '@/strings';
@@ -7,7 +8,7 @@ import { ListGroup, ListRow } from '@/ui/list';
 const S = strings.more;
 
 /** «Ещё»: список разделов. Состав — src/navigation/more.ts. */
-export default function MoreScreen() {
+function MoreScreen() {
   const router = useRouter();
   return (
     <Screen>
@@ -21,3 +22,5 @@ export default function MoreScreen() {
     </Screen>
   );
 }
+
+export default withPublicShell(MoreScreen, PublicMore);

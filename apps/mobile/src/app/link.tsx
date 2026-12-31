@@ -1,3 +1,4 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -12,7 +13,7 @@ import { errorText } from '@/ui/errors';
 const S = strings.link;
 
 /** «Это ваша заявка?»: привязка прежней заявки только по явному подтверждению; данные не копируются. */
-export default function LinkScreen() {
+function LinkScreen() {
   const t = useTheme();
   const router = useRouter();
   const { next } = useLocalSearchParams<{ next?: string }>();
@@ -62,3 +63,5 @@ export default function LinkScreen() {
     </Screen>
   );
 }
+
+export default withPublicShell(LinkScreen, pendingScreen('Связь с заявкой', 'Авторизация и заявки пока недоступны.'));

@@ -1,3 +1,4 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { useLoad } from '@/data/RepositoryProvider';
@@ -17,7 +18,7 @@ const TONE: Record<ApplicationStatusT, 'info' | 'good' | 'neutral'> = {
 };
 
 /** Кабинет: без входа — объяснение и вход; со входом — заявки и их статусы. Видимость вкладки — флаг cabinetTab. */
-export default function CabinetScreen() {
+function CabinetScreen() {
   const t = useTheme();
   const router = useRouter();
   const { services, session, signOut } = useApp();
@@ -67,3 +68,5 @@ export default function CabinetScreen() {
     </Screen>
   );
 }
+
+export default withPublicShell(CabinetScreen, pendingScreen('Кабинет', 'Вход и история заявок пока недоступны.', true));

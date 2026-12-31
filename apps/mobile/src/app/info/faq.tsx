@@ -1,3 +1,4 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -9,7 +10,7 @@ import { BackButton, Button, Chip, Icon, Screen, Text } from '@/ui';
 const S = strings.faq;
 
 /** FAQ: поиск и категории. Ответы — заглушки (src/content/faq.ts). */
-export default function FaqScreen() {
+function FaqScreen() {
   const t = useTheme();
   const router = useRouter();
   const [query, setQuery] = useState('');
@@ -76,3 +77,5 @@ export default function FaqScreen() {
     </Screen>
   );
 }
+
+export default withPublicShell(FaqScreen, pendingScreen('Частые вопросы', 'Проверенная база ответов подключается.'));

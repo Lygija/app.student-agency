@@ -1,3 +1,4 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { View } from 'react-native';
 import { strings } from '@/strings';
 import { useTheme } from '@/theme';
@@ -7,7 +8,7 @@ import { InfoScreen, StubNote } from '@/ui/info';
 const S = strings.process;
 
 /** Оформление: общие этапы и документы. Тексты — заглушка до утверждения командой. */
-export default function ProcessScreen() {
+function ProcessScreen() {
   const t = useTheme();
   return (
     <InfoScreen title={S.title}>
@@ -36,3 +37,5 @@ export default function ProcessScreen() {
     </InfoScreen>
   );
 }
+
+export default withPublicShell(ProcessScreen, pendingScreen('Оформление', 'Проверенные этапы и документы будут доступны после подключения каталога.'));
