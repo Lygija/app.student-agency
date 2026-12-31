@@ -23,14 +23,14 @@ const srv = http.createServer((req,res)=>{
   try{
     for(const viewport of [{width:360,height:800},{width:1280,height:900}]){
       const p=await b.newPage({viewport}); const calls=[]; let fail=false;
-      await p.route('https://n8n.xn----8sbalgvaeklgsbf4b.xn--p1ai/webhook/48cb4e0d-bfe9-48c5-84d0-5e05792845ec/chat',async route=>{
+      await p.route(url=>url.protocol==='https:'&&url.pathname.startsWith('/webhook/')&&url.pathname.endsWith('/chat'),async route=>{
         const req=route.request();const headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type'};
         if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
         assert.equal(req.method(),'POST');calls.push(req.postDataJSON());
         return route.fulfill({status:fail?503:200,headers,contentType:'application/json',body:JSON.stringify({output:'Тестовый ответ API'})});
       });
-      await p.goto(origin+base+'/');const button=p.getByRole('button',{name:'Спросить Виту',exact:true});await button.click();
-      const input=p.getByTestId('shell-vita-input'),send=p.getByTestId('shell-vita-send'); await input.waitFor();await input.fill('Общий вопрос');await send.click();await p.getByTestId('shell-vita-reply').waitFor();
+      await p.goto(origin+base+'/');assert.match(await p.locator('meta[name=viewport]').getAttribute('content'),/interactive-widget=resizes-content/);const button=p.getByRole('button',{name:'Спросить Виту',exact:true});await button.click();
+      const input=p.getByTestId('shell-vita-input'),send=p.getByTestId('shell-vita-send'); await input.waitFor();assert.equal(await input.getAttribute('autocomplete'),'off');await input.fill('Общий вопрос');await send.click();await p.getByTestId('shell-vita-reply').waitFor();
       assert.equal(calls.length,1);assert.equal(calls[0].chatInput,'Общий вопрос');assert.equal(calls[0].action,'sendMessage');assert.ok(calls[0].sessionId.startsWith('sa-app-'));assert.deepEqual(Object.keys(calls[0]).sort(),['action','chatInput','messageId','sessionId']);
       await p.reload();await p.getByTestId('shell-vita-reply').waitFor();assert.equal(calls.length,1);assert.equal(await p.getByTestId('shell-vita-user').count(),1);
       fail=true;await input.fill('Ещё вопрос');await send.click();await p.getByTestId('shell-vita-retry').waitFor();assert.equal(calls.length,2);assert.equal(calls[1].sessionId,calls[0].sessionId);
