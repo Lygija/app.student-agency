@@ -10,7 +10,7 @@ const index = fs.readFileSync(path.join(src, 'index.html'), 'utf8')
   .replace(/(<meta name="viewport" content="[^"]+)(")/, '$1, interactive-widget=resizes-content$2')
   .replace('</head>', '<meta name="robots" content="noindex,nofollow"/><style id="sa-keyboard-background">html,body{background:#F6F8FB}@media(prefers-color-scheme:dark){html,body{background:#0E1621}}</style></head>')
   .replace('</head>', '<link rel="manifest" href="/app.student-agency/pwa/manifest.webmanifest"/><link rel="apple-touch-icon" href="/app.student-agency/pwa/icon-180.png"/><meta name="theme-color" content="#256D9D"/></head>')
-  .replace('</body>', '<script src="/app.student-agency/pwa/install.js" defer></script></body>')
+  .replace('</body>', '<script src="/app.student-agency/pwa/install.js?v=2" defer></script></body>')
   .replace('</body>', '<script src="/app.student-agency/vita-keyboard-web.js" defer></script></body>');
 fs.copyFileSync(path.join(__dirname,'vita-keyboard-web.js'),path.join(dest,'vita-keyboard-web.js'));
 fs.cpSync(path.join(__dirname,'pwa'),path.join(dest,'pwa'),{recursive:true});

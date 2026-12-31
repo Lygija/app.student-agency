@@ -1,8 +1,8 @@
 /* Student Agency: web-only install hint; never installs without a user click. */
 (() => {
   const HOME = '/app.student-agency/';
-  const DELAY = 15000;
-  const COOLDOWN = 7 * 86400000;
+  const DELAY = 0;
+  const COOLDOWN = 86400000;
   const KEY = 'sa.pwa.install.v1';
   const agent = navigator.userAgent || '';
   const ios = /iPhone|iPad|iPod/i.test(agent) || (/Macintosh/i.test(agent) && navigator.maxTouchPoints > 1);
