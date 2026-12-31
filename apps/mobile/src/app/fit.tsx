@@ -1,4 +1,4 @@
-import { withPublicShell, pendingScreen } from '@/ui/public-shell';
+import { withPublicShell, PublicFit } from '@/ui/public-shell';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -148,4 +148,4 @@ function Result({
   );
 }
 
-export default withPublicShell(FitScreen, pendingScreen('Подбор программы', 'Персональный подбор пока недоступен.'));
+export default withPublicShell(FitScreen, PublicFit);

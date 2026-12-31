@@ -68,7 +68,7 @@ export function DirectionTile({ direction, onPress }: { direction: Direction; on
       })}
     >
       <DirectionFigure color={acc.solid} />
-      <Text variant="label" style={{ color: acc.ink, fontSize: 14, lineHeight: 18 }}>
+      <Text variant="label" style={{ color: acc.ink, fontSize: !direction.title.includes(' ') && direction.title.length > 10 ? 13 : 14, lineHeight: 18 }}>
         {direction.title}
       </Text>
     </Pressable>

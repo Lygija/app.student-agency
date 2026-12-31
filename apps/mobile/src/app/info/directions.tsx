@@ -1,4 +1,4 @@
-import { withPublicShell, pendingScreen } from '@/ui/public-shell';
+import { withPublicShell, PublicDirections } from '@/ui/public-shell';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { useLoad } from '@/data/RepositoryProvider';
@@ -43,4 +43,4 @@ function DirectionsScreen() {
   );
 }
 
-export default withPublicShell(DirectionsScreen, pendingScreen('Программы и направления', 'Актуальный каталог ещё подключается.'));
+export default withPublicShell(DirectionsScreen, PublicDirections);

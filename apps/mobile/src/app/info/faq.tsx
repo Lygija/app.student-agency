@@ -1,4 +1,4 @@
-import { withPublicShell, pendingScreen } from '@/ui/public-shell';
+import { withPublicShell, PublicFaq } from '@/ui/public-shell';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -78,4 +78,4 @@ function FaqScreen() {
   );
 }
 
-export default withPublicShell(FaqScreen, pendingScreen('Частые вопросы', 'Проверенная база ответов подключается.'));
+export default withPublicShell(FaqScreen, PublicFaq);

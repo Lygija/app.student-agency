@@ -1,4 +1,4 @@
-import { withPublicShell, pendingScreen } from '@/ui/public-shell';
+import { withPublicShell, PublicCabinet } from '@/ui/public-shell';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { useLoad } from '@/data/RepositoryProvider';
@@ -69,4 +69,4 @@ function CabinetScreen() {
   );
 }
 
-export default withPublicShell(CabinetScreen, pendingScreen('Кабинет', 'Вход и история заявок пока недоступны.', true));
+export default withPublicShell(CabinetScreen, PublicCabinet);

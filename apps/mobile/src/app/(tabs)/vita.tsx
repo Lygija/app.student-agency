@@ -1,4 +1,4 @@
-import { withPublicShell, pendingScreen } from '@/ui/public-shell';
+import { withPublicShell, PublicVita } from '@/ui/public-shell';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
@@ -140,4 +140,4 @@ function VitaScreen() {
   );
 }
 
-export default withPublicShell(VitaScreen, pendingScreen('Вита', 'ИИ-консультант ещё не подключён.', true));
+export default withPublicShell(VitaScreen, PublicVita);
