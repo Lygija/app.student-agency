@@ -165,6 +165,8 @@ export const ru = {
   },
   application: {
     title: 'Моя заявка',
+    receiptTitle: 'Заявка отправлена',
+    receiptDemo: 'Демо: заявка сохранена в этом сеансе и не отправлена менеджеру.',
     sent: 'Отправлена {date}',
     linked: 'Прежняя заявка, привязана к аккаунту',
     steps: { form: 'Анкета', submitted: 'Отправлена', manager: 'У менеджера', processing: 'Оформление', ready: 'Готово к поездке' },

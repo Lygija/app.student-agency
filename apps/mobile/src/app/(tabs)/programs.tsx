@@ -1,18 +1,19 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { useLoad } from '@/data/RepositoryProvider';
 import { Slug } from '@/data/schemas';
 import { evaluateProgram } from '@/domain/fit';
 import { useFitAnswers } from '@/state/FitAnswersContext';
 import { strings } from '@/strings';
 import { MAX_FONT_SCALE, TOUCH_MIN, useTheme } from '@/theme';
-import { Button, Card, Chip, Icon, LoadState, Screen, Text } from '@/ui';
+import { Button, Card, Chip, HorizontalRow, Icon, LoadState, Screen, Text } from '@/ui';
 import { ProgramCard } from '@/ui/program';
 
 const S = strings.programs;
 
-export default function ProgramsScreen() {
+function ProgramsScreen() {
   const t = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ direction?: string }>();
@@ -61,7 +62,7 @@ export default function ProgramsScreen() {
         />
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.space[2] }}>
+      <HorizontalRow testID="programs-filters-row">
         <Chip label={S.allDirections} selected={!direction} onPress={() => setDirection(undefined)} />
         {directions.state.status === 'ready'
           ? directions.state.data.map((d) => (
@@ -69,7 +70,7 @@ export default function ProgramsScreen() {
             ))
           : null}
         <Chip label={S.studentsOnly} selected={studentsOnly} onPress={() => setStudentsOnly(!studentsOnly)} />
-      </ScrollView>
+      </HorizontalRow>
 
       {programs.state.status !== 'ready' ? (
         <LoadState status={programs.state.status} offline={programs.state.status === 'error' && programs.state.offline} onRetry={programs.retry} />
@@ -94,3 +95,5 @@ export default function ProgramsScreen() {
     </Screen>
   );
 }
+
+export default withPublicShell(ProgramsScreen, pendingScreen('Подбор', 'Актуальный каталог программ и персональный подбор ещё не подключены.', true));

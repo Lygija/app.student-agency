@@ -1,18 +1,22 @@
+import { withPublicShell, PublicHome } from '@/ui/public-shell';
 import { useRouter } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useLoad } from '@/data/RepositoryProvider';
+import type { Direction, Program } from '@/data/schemas';
 import { evaluateAll } from '@/domain/fit';
+import { SIDEBAR_MIN_WIDTH } from '@/navigation/tabs';
 import { useFitAnswers } from '@/state/FitAnswersContext';
 import { PROGRAM_FORMS, fmt, plural, strings } from '@/strings';
 import { useTheme } from '@/theme';
-import { Button, Card, Icon, LoadState, Screen, Text } from '@/ui';
+import { Button, Card, HorizontalRow, Icon, LoadState, Screen, Text } from '@/ui';
 import { DirectionTile, ProgramCard } from '@/ui/program';
 
 const S = strings.home;
 
-export default function HomeScreen() {
+function HomeScreen() {
   const t = useTheme();
   const router = useRouter();
+  const wide = useWindowDimensions().width >= SIDEBAR_MIN_WIDTH;
   const { complete } = useFitAnswers();
   const { state, retry } = useLoad(
     async (repo) => {
@@ -41,11 +45,11 @@ export default function HomeScreen() {
 
           <View style={{ gap: t.space[3] }}>
             <Text variant="overline" color="text-secondary">{S.directions}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.space[2] }}>
+            <HorizontalRow testID="home-directions-row">
               {state.data.directions.map((d) => (
                 <DirectionTile key={d.id} direction={d} onPress={() => router.push({ pathname: '/programs', params: { direction: d.id } })} />
               ))}
-            </ScrollView>
+            </HorizontalRow>
           </View>
 
           <View style={{ gap: t.space[3] }}>
@@ -53,16 +57,12 @@ export default function HomeScreen() {
               <Text variant="overline" color="text-secondary">{S.popular}</Text>
               <Button kind="ghost" label={S.all} onPress={() => router.push('/programs')} />
             </View>
-            {state.data.programs
-              .filter((p) => p.popular)
-              .map((p) => (
-                <ProgramCard
-                  key={p.slug}
-                  program={p}
-                  direction={state.data.directions.find((d) => d.id === p.directionId)}
-                  onPress={() => router.push({ pathname: '/program/[slug]', params: { slug: p.slug } })}
-                />
-              ))}
+            <PopularPrograms
+              wide={wide}
+              programs={state.data.programs}
+              directions={state.data.directions}
+              onSelect={(slug) => router.push({ pathname: '/program/[slug]', params: { slug } })}
+            />
           </View>
 
           <Card>
@@ -80,6 +80,39 @@ export default function HomeScreen() {
         </>
       )}
     </Screen>
+  );
+}
+
+/** Узкий экран — карусель 250 pt из макета A, широкий — три карточки в строке. */
+function PopularPrograms({ wide, programs, directions, onSelect }: {
+  wide: boolean;
+  programs: Program[];
+  directions: Direction[];
+  onSelect: (slug: string) => void;
+}) {
+  const t = useTheme();
+  const popular = programs.filter((p) => p.popular);
+  const card = (p: Program) => (
+    <View key={p.slug} style={wide ? { flex: 1, minWidth: 0 } : { width: 250, flexShrink: 0 }}>
+      <ProgramCard
+        variant="featured"
+        program={p}
+        direction={directions.find((d) => d.id === p.directionId)}
+        onPress={() => onSelect(p.slug)}
+      />
+    </View>
+  );
+  if (!wide) return <HorizontalRow testID="home-popular-row">{popular.map(card)}</HorizontalRow>;
+  const rows = Array.from({ length: Math.ceil(popular.length / 3) }, (_, i) => popular.slice(i * 3, i * 3 + 3));
+  return (
+    <View testID="home-popular-grid" style={{ gap: t.space[3] }}>
+      {rows.map((row) => (
+        <View key={row[0]?.slug} style={{ flexDirection: 'row', gap: t.space[3] }}>
+          {row.map(card)}
+          {Array.from({ length: 3 - row.length }, (_, i) => <View key={`empty-${i}`} style={{ flex: 1 }} />)}
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -101,3 +134,5 @@ function NextStep({ questionCount, goodCount, onStart }: { questionCount: number
     </Card>
   );
 }
+
+export default withPublicShell(HomeScreen, PublicHome);

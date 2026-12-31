@@ -235,6 +235,22 @@ export function Screen({ children, footer, scroll = true }: { children: ReactNod
   );
 }
 
+/** Ряд внутри Screen: прокрутка до краёв безопасной зоны, первый и последний элементы сохраняют поля экрана. */
+export function HorizontalRow({ children, testID }: { children: ReactNode; testID?: string }) {
+  const t = useTheme();
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      testID={testID}
+      style={{ marginHorizontal: -t.space[4], flexGrow: 0 }}
+      contentContainerStyle={{ paddingHorizontal: t.space[4], gap: t.space[2] }}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
 /* ---------- Загрузка и ошибка ---------- */
 export function LoadState({ status, onRetry, offline = false }: { status: 'loading' | 'error'; onRetry: () => void; offline?: boolean }) {
   const t = useTheme();

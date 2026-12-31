@@ -1,3 +1,4 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -13,7 +14,7 @@ import { VerdictBadge, reasonText } from '@/ui/program';
 const S = strings.fit;
 
 /** Гостевой подбор «за 2 минуты»: один вопрос на экран, без регистрации и без отправки данных. */
-export default function FitScreen() {
+function FitScreen() {
   const router = useRouter();
   const fit = useFitAnswers();
   const { state, retry } = useLoad(async (repo) => {
@@ -146,3 +147,5 @@ function Result({
     </Screen>
   );
 }
+
+export default withPublicShell(FitScreen, pendingScreen('Подбор программы', 'Персональный подбор пока недоступен.'));

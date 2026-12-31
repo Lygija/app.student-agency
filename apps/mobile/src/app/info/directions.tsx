@@ -1,3 +1,4 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { useLoad } from '@/data/RepositoryProvider';
@@ -9,7 +10,7 @@ import { InfoScreen } from '@/ui/info';
 const S = strings.directions;
 
 /** Программы и направления: описания из источника данных (сейчас — вымышленные мок-данные). */
-export default function DirectionsScreen() {
+function DirectionsScreen() {
   const t = useTheme();
   const router = useRouter();
   const { state, retry } = useLoad(async (repo) => {
@@ -41,3 +42,5 @@ export default function DirectionsScreen() {
     </InfoScreen>
   );
 }
+
+export default withPublicShell(DirectionsScreen, pendingScreen('Программы и направления', 'Актуальный каталог ещё подключается.'));

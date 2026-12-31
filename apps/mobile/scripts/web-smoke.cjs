@@ -132,6 +132,10 @@ const server = http.createServer((req, res) => {
       await p.getByTestId('apply-consent').click();
       await p.getByTestId('apply-submit').click();
       await p.getByTestId('application-current-step').filter({ hasText: 'У менеджера' }).waitFor();
+      const confirmation = p.getByTestId('application-sent-confirmation');
+      await confirmation.getByRole('heading', { name: 'Заявка отправлена' }).waitFor();
+      await confirmation.getByText('Демо: заявка сохранена в этом сеансе и не отправлена менеджеру.').waitFor();
+      await p.screenshot({ path: `${OUT}/app-submission-receipt.png` });
     });
     await step('кабинет: новая и привязанная заявки', async () => {
       // Экран заявки — вне вкладок; во вкладки — кнопкой «Спросить Виту».
@@ -139,6 +143,14 @@ const server = http.createServer((req, res) => {
       await tab('Кабинет');
       await p.getByRole('button', { name: /Летняя работа в США для студентов\. У менеджера/ }).waitFor();
       await p.getByRole('button', { name: /Летняя работа в США для студентов\. Отозвана/ }).waitFor();
+      await p.getByRole('button', { name: /Летняя работа в США для студентов\. У менеджера/ }).click();
+      await p.locator('[data-testid="application-current-step"]:visible').filter({ hasText: 'У менеджера' }).first().waitFor();
+      await p.locator('[data-testid="application-sent-confirmation"]:visible').waitFor({ state: 'hidden' });
+      await p.getByRole('button', { name: 'Назад', exact: true }).click();
+      await p.getByRole('button', { name: /Летняя работа в США для студентов\. Отозвана/ }).click();
+      await p.locator('[data-testid="application-withdrawn"]:visible').first().waitFor();
+      await p.locator('[data-testid="application-sent-confirmation"]:visible').waitFor({ state: 'hidden' });
+      await p.getByRole('button', { name: 'Назад', exact: true }).click();
     });
     await step('Вита отвечает', async () => {
       await tab('Вита');

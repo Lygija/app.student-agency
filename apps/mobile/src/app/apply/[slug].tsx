@@ -1,3 +1,4 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -23,11 +24,11 @@ function answerLabel(key: keyof FitAnswers, value: string, options: { value: str
   return options?.find((o) => o.value === value)?.label ?? value;
 }
 
-export default function ApplyScreen() {
+function ApplyScreen() {
   const t = useTheme();
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { services, session } = useApp();
+  const { services, session, recordApplicationSubmission } = useApp();
   const { complete } = useFitAnswers();
   const online = useOnline();
   const { state, retry } = useLoad(async (repo) => {
@@ -74,6 +75,7 @@ export default function ApplyScreen() {
         },
         key,
       );
+      recordApplicationSubmission(session, app);
       router.replace({ pathname: '/application/[id]', params: { id: app.id } });
     } catch (e) {
       setErrors({ submit: errorText(e, S.error) });
@@ -131,3 +133,5 @@ export default function ApplyScreen() {
     </Screen>
   );
 }
+
+export default withPublicShell(ApplyScreen, pendingScreen('Заявка', 'Приём заявок пока не открыт.'));

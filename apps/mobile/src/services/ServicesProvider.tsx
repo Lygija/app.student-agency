@@ -1,9 +1,10 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { appConfig } from '@/config/app-config';
+import { createSubmissionReceiptTracker } from '@/domain/application';
 import { connectivity } from '@/state/connectivity';
 import { createMockServices } from './mock/mockServices';
 import { withConnectivity } from './offline';
-import type { Services, Session } from './types';
+import type { Application, Services, Session } from './types';
 
 /** Выбор реализации по конфигурации. Сейчас только mock: решения по данным (A/B/C) нет. */
 export function createServices(source: typeof appConfig.dataSource): Services {
@@ -19,6 +20,8 @@ interface AppState {
   session: Session | null;
   signIn: (s: Session) => void;
   signOut: () => void;
+  recordApplicationSubmission: (owner: Session, app: Application) => void;
+  takeApplicationSubmission: (owner: Session | null, id: string) => boolean;
   /** Вопрос, который клиент передаёт менеджеру из чата с Витой (без передачи через адрес страницы). */
   handoffQuestion: string | null;
   setHandoffQuestion: (q: string | null) => void;
@@ -29,20 +32,32 @@ const Ctx = createContext<AppState | null>(null);
 export function ServicesProvider({ children, services }: { children: ReactNode; services?: Services }) {
   const svc = useMemo(() => services ?? createServices(appConfig.dataSource), [services]);
   const [session, setSession] = useState<Session | null>(null);
+  const activeSession = useRef<Session | null>(null);
+  const receipts = useMemo(() => createSubmissionReceiptTracker(), []);
   const [handoffQuestion, setHandoffQuestion] = useState<string | null>(null);
   const value = useMemo<AppState>(
     () => ({
       services: svc,
       session,
-      signIn: setSession,
+      signIn: (s) => {
+        receipts.clear();
+        activeSession.current = s;
+        setSession(s);
+      },
+      recordApplicationSubmission: (owner, app) => {
+        if (activeSession.current === owner) receipts.record(owner, app);
+      },
+      takeApplicationSubmission: receipts.consume,
       signOut: () => {
+        receipts.clear();
+        activeSession.current = null;
         setSession(null);
         setHandoffQuestion(null);
       },
       handoffQuestion,
       setHandoffQuestion,
     }),
-    [svc, session, handoffQuestion],
+    [svc, session, handoffQuestion, receipts],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

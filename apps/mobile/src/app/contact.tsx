@@ -1,3 +1,4 @@
+import { withPublicShell, pendingScreen } from '@/ui/public-shell';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
@@ -18,7 +19,7 @@ const METHODS = ContactMethod.options;
  * «Связаться с менеджером»: запрос менеджеру (мок) и внешние ссылки из конфигурации.
  * Из чата с Витой вопрос приходит через состояние приложения (handoffQuestion), а не через адрес страницы.
  */
-export default function ContactScreen() {
+function ContactScreen() {
   const t = useTheme();
   const router = useRouter();
   const online = useOnline();
@@ -110,3 +111,5 @@ export default function ContactScreen() {
     </Screen>
   );
 }
+
+export default withPublicShell(ContactScreen, pendingScreen('Связь с менеджером', 'Контакты и форма связи пока не подключены.'));

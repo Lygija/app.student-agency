@@ -1,32 +1,35 @@
 <!doctype html>
 <html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; script-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>Student Agency — демо приложения</title>
-<link rel="stylesheet" href="docs/web/tokens.css">
-<link rel="stylesheet" href="docs/web/ui.css">
-<style>
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:var(--type-body)}
-main{max-width:640px;margin:auto;padding:32px 16px 48px;display:grid;gap:24px}
-.logo{font:var(--type-h2);display:flex;align-items:center;gap:10px}.logo svg{width:32px;height:32px}
-.intro{display:grid;gap:10px}.intro h1,.intro p{margin:0}
-nav{display:grid;gap:12px}.choice{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;box-shadow:var(--shadow-1);display:grid;gap:8px}.choice p{margin:0}.choice .btn{width:100%;min-height:48px;justify-content:center;text-align:center}
-small{color:var(--text-secondary)}
-</style>
-</head>
-<body>
-<main>
-<div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="7" r="5" fill="var(--accent-blue-solid)"/><path d="M6 30c0-9 4-15 10-15s10 6 10 15z" fill="var(--accent-blue-solid)"/></svg>Student Agency</div>
-<div class="intro"><span class="overline muted">Демонстрационная версия · этап 5</span><h1 class="display">Приложение Student Agency</h1><p class="muted">Попробуйте навигацию, сравните экраны и выберите оформление. Данные вымышленные, заявки и сообщения никуда не отправляются.</p></div>
-<nav aria-label="Демонстрационные материалы">
-<article class="choice"><a class="btn primary" href="docs/prototype/index.html">Интерактивный прототип</a><p class="body-s muted">Пять вкладок, подбор программ, кабинет, Вита и раздел «Ещё».</p></article>
-<article class="choice"><a class="btn secondary" href="docs/mockups/index.html">Макеты экранов</a><p class="body-s muted">Телефон, планшет и компьютер, светлая и тёмная темы.</p></article>
-<article class="choice"><a class="btn secondary" href="docs/directions/index.html">Варианты дизайна</a><p class="body-s muted">Три визуальных направления главного экрана.</p></article>
-</nav>
-<small>Только для проверки дизайна. Рабочие программы, база данных и консультант не подключены.</small>
-</main>
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Student Agency</title>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  <link rel="icon" href="/app.student-agency/favicon.ico"/><meta name="robots" content="noindex,nofollow"/></head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root"></div>
+  <script src="/app.student-agency/_expo/static/js/web/__expo-metro-runtime-b6df207378fad70f7d5676de945fdb11.js" defer></script><script src="/app.student-agency/_expo/static/js/web/__common-cbc7685c6f6e7b7bd4c13fe14680df5f.js" defer></script><script src="/app.student-agency/_expo/static/js/web/entry-f4e9de3eff8b394ddba7f38f912ba99f.js" defer></script>
 </body>
 </html>
