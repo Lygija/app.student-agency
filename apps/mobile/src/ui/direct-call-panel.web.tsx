@@ -19,14 +19,15 @@ const controlIcons={
  camera:['M3 6h13v12H3z','M16 10l5-3v10l-5-3'],
  speaker:['M3 9h4l5-4v14l-5-4H3z','M16 9a4 4 0 0 1 0 6M19 5a9 9 0 0 1 0 14'],
 };
-function MediaControl({name,state,onPress}:{name:keyof MediaState;state:MediaControlState;onPress:()=>void}){
+function MediaControl({name,state,onPress,waiting=false}:{name:keyof MediaState;state:MediaControlState;onPress:()=>void;waiting?:boolean}){
  const t=useTheme(),enabled=state==='on',unavailable=state==='unavailable';
+ const caption=waiting&&unavailable?'Ожидание звука':controlStateLabels[state];
  const ink=enabled?'success':unavailable?'text-disabled':'danger';
  const background=enabled?'success-soft':unavailable?'surface-sunken':'danger-soft';
- return <Pressable testID={'call-control-'+name} accessibilityRole="button" accessibilityLabel={controlLabels[name]+': '+controlStateLabels[state]} accessibilityState={{selected:enabled,disabled:unavailable}} disabled={unavailable} onPress={onPress} style={({pressed})=>({flex:1,minWidth:92,minHeight:72,gap:3,alignItems:'center',justifyContent:'center',paddingHorizontal:6,paddingVertical:8,borderRadius:t.radius.md,borderWidth:1,borderColor:t.color[enabled?'success':unavailable?'border':'danger'],backgroundColor:t.color[background],opacity:pressed?0.76:1})}>
+ return <Pressable testID={'call-control-'+name} accessibilityRole="button" accessibilityLabel={controlLabels[name]+': '+caption} accessibilityState={{selected:enabled,disabled:unavailable}} disabled={unavailable} onPress={onPress} style={({pressed})=>({flex:1,minWidth:92,minHeight:72,gap:3,alignItems:'center',justifyContent:'center',paddingHorizontal:6,paddingVertical:8,borderRadius:t.radius.md,borderWidth:1,borderColor:t.color[enabled?'success':unavailable?'border':'danger'],backgroundColor:t.color[background],opacity:pressed?0.76:1})}>
   <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={t.color[ink]} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" accessibilityElementsHidden importantForAccessibility="no">{controlIcons[name].map(d=><Path key={d} d={d}/>)}{!enabled?<Path d="M3 3L21 21" strokeWidth={2.2}/>:null}</Svg>
   <Text variant="label" color={ink} style={{textAlign:'center'}}>{controlLabels[name]}</Text>
-  <Text variant="caption" color={ink} style={{textAlign:'center'}}>{controlStateLabels[state]}</Text>
+  <Text variant="caption" color={ink} style={{textAlign:'center'}}>{caption}</Text>
  </Pressable>;
 }
 function RemoteAvatar({state,ringing}:{state:RemoteVideoState;ringing:boolean}){
@@ -50,6 +51,8 @@ export default function DirectCallPanel(){
  const explicitHomeDial=useRef(false);
  const [mediaState,setMediaState]=useState<MediaState>(emptyMediaState);
  const [remoteVideoState,setRemoteVideoState]=useState<RemoteVideoState>('waiting');
+ const [localVideoReady,setLocalVideoReady]=useState(false);
+ const localVisible=mediaState.camera==='on'&&localVideoReady;
  const [active,setActive]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  const local=useRef<HTMLVideoElement>(null),remote=useRef<HTMLVideoElement>(null),client=useRef<CallClient|null>(null),alive=useRef(true),operation=useRef(false);
  const guestHasAccess=a.hasAccess;
@@ -75,7 +78,7 @@ export default function DirectCallPanel(){
  const make=(role:'guest'|'owner',incoming?:MediaSession,listenOnly=false)=>{
   if(!local.current||!remote.current)throw Error('Видеокомната не открыта');
   const callApi=publicGuest?directCallApi(()=>null,()=>publicToken.current):api;
-  setMediaState(emptyMediaState);setRemoteVideoState('waiting');
+  setMediaState(emptyMediaState);setRemoteVideoState('waiting');setLocalVideoReady(false);
   const c:CallClient=new CallClient({role,localVideo:local.current,remoteVideo:remote.current,onState:note,onError:fail,onMediaState:state=>{if(alive.current&&client.current===c)setMediaState(state);},onRemoteVideoState:state=>{if(alive.current&&client.current===c)setRemoteVideoState(state);},iceServers:incoming?.iceServers??[],...(listenOnly?{media:async()=>new MediaStream()}:publicGuest?{media:async()=>{if(!navigator.mediaDevices?.getUserMedia)return new MediaStream();try{return await navigator.mediaDevices.getUserMedia({video:true,audio:true});}catch(e){if(e instanceof DOMException&&['NotFoundError','OverconstrainedError','NotSupportedError'].includes(e.name))return new MediaStream();throw e;}}}:{}),api:{dial:()=>publicGuest?callApi.publicDial():callApi.dial(),call:(id,action,data)=>callApi.call(id,action,data)}});
   client.current=c;return c;
  };
@@ -102,20 +105,21 @@ export default function DirectCallPanel(){
   <Badge tone={a.role==='recipient'?'good':'neutral'} label={(a.role==='caller'||publicGuest)?'Исходящий звонок':a.role==='recipient'?'Приём звонков':'Проверяем доступ'}/>
   {!publicGuest&&!a.role&&!a.error?<Text>Подключаем сервис звонков…</Text>:null}
   {!active&&a.role==='recipient'&&!a.incoming?<><Text>Ожидание входящего вызова. Оставьте приложение открытым.</Text><IncomingToneControl/></>:null}
-  {!busy&&!active&&(a.role==='caller'||publicGuest)?<><Button label="Позвонить консультанту" onPress={()=>dial()} testID="direct-dial"/><Button kind="secondary" label="Позвонить без камеры и микрофона" onPress={()=>dial(true)} testID="direct-dial-listen-only"/></>:null}
+  {!busy&&!active&&(a.role==='caller'||publicGuest)?<><Button label="Позвонить для консультации" onPress={()=>dial()} testID="direct-dial"/><Button kind="secondary" label="Позвонить без камеры и микрофона" onPress={()=>dial(true)} testID="direct-dial-listen-only"/></>:null}
   {!busy&&!active&&a.role==='recipient'&&a.incoming?<><Text variant="label">Входящий видеозвонок</Text><Button label="Принять" onPress={accept} testID="direct-accept"/><Button kind="secondary" label="Отклонить" onPress={decline}/></>:null}
   {message?<Text>{message}</Text>:null}{error||a.error?<Text color="warning" variant="body-s">{error||a.error}</Text>:null}
-  <View style={{gap:8}}>
-   <video ref={local} muted autoPlay playsInline style={{width:'100%',maxHeight:160,background:'#182032',borderRadius:8,display:active||busy?'block':'none'}}/>
-   <View style={{position:'relative',width:'100%',height:240,borderRadius:t.radius.md,overflow:'hidden',backgroundColor:t.color['surface-sunken'],display:active||busy?'flex':'none'}}>
+  <View style={{position:'relative',width:'100%',height:260,borderRadius:t.radius.md,overflow:'hidden',backgroundColor:t.color['surface-sunken'],display:active||busy?'flex':'none'}}>
     <video ref={remote} autoPlay playsInline aria-label="Видео собеседника" style={{position:'absolute',top:0,left:0,width:'100%',height:'100%',objectFit:'contain',background:'#182032',pointerEvents:'none'}}/>
     {remoteVideoState!=='visible'?<RemoteAvatar state={remoteVideoState} ringing={message===labels.ringing}/>:null}
-   </View>
+    <View style={{position:'absolute',top:10,right:10,width:100,height:105,zIndex:2,overflow:'hidden',borderRadius:t.radius.md,borderWidth:1,borderColor:t.color.border,backgroundColor:t.color['surface-sunken'],alignItems:'center',justifyContent:'center'}}>
+     <video ref={local} muted autoPlay playsInline aria-label="Ваша камера" onLoadedMetadata={e=>{if(e.currentTarget.videoWidth>0)setLocalVideoReady(true);}} onLoadedData={e=>{if(e.currentTarget.videoWidth>0)setLocalVideoReady(true);}} onPlaying={e=>{if(e.currentTarget.videoWidth>0)setLocalVideoReady(true);}} style={{width:'100%',height:'100%',objectFit:'cover',display:mediaState.camera==='on'?'block':'none',visibility:localVisible?'visible':'hidden'}}/>
+     {!localVisible?<View testID="local-video-placeholder" style={{alignItems:'center',justifyContent:'center',gap:4,padding:4}}><View style={{width:40,height:40,borderRadius:20,backgroundColor:t.color['primary-soft'],alignItems:'center',justifyContent:'center'}}><Icon name="user" size={23} color={t.color.primary}/></View><Text variant="caption" color="text-secondary" style={{textAlign:'center'}}>Вы</Text><Text variant="caption" color="text-secondary" style={{textAlign:'center'}}>{mediaState.camera==='off'?'Камера выкл.':mediaState.camera==='unavailable'?'Нет камеры':'Подключение'}</Text></View>:null}
+    </View>
   </View>
   {active?<><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
    <MediaControl name="microphone" state={mediaState.microphone} onPress={()=>client.current?.toggle('audio')}/>
    <MediaControl name="camera" state={mediaState.camera} onPress={()=>client.current?.toggle('video')}/>
-   <MediaControl name="speaker" state={mediaState.speaker} onPress={()=>{setError('');void client.current?.toggleSpeaker().catch(()=>setError('Не удалось включить звук. Попробуйте ещё раз.'));}}/>
+   <MediaControl name="speaker" waiting={message===labels.ringing||message===labels.accepted} state={mediaState.speaker} onPress={()=>{setError('');void client.current?.toggleSpeaker().catch(()=>setError('Не удалось включить звук. Попробуйте ещё раз.'));}}/>
   </View><Button label="Завершить" onPress={hangup}/></>:null}
   <Text variant="caption" color="text-secondary">Временный тестовый звонок консультанту. Камера и микрофон включаются после нажатия кнопки. Запись разговора не ведётся.</Text>
  </Card>;
