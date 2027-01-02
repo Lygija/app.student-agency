@@ -8,6 +8,6 @@ describe('public shell boundary', () => {
     expect(src(p)).toMatch(/export default withPublicShell\(/);
   });
   it('does not instantiate mock providers in public shell', () => {
-    expect(src('_layout.tsx')).toMatch(/isPublicShell\s*\?\s*<PublicAuthProvider>\s*<Navigator\s*\/>\s*<\/PublicAuthProvider>\s*:\s*<RepositoryProvider>/);
+    expect(src('_layout.tsx')).toMatch(/isPublicShell\s*\?\s*<PublicAuthProvider>\s*<DirectCallShell>\s*<Navigator\s*\/>\s*<\/DirectCallShell>\s*<\/PublicAuthProvider>\s*:\s*<RepositoryProvider>/);
   });
 });

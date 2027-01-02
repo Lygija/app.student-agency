@@ -36,8 +36,8 @@ export function isPublicAuthConfigured(config: OtpConfig): boolean {
     typeof config.publishableKey === 'string' && publishablePattern.test(config.publishableKey);
 }
 /** Only explicit approved routes, not arbitrary paths/query/hash/deep links. */
-export function safeAuthNext(value: unknown): '/cabinet'|'/info/video-consultation' {
-  return value === '/info/video-consultation' ? value : '/cabinet';
+export function safeAuthNext(value: unknown): '/cabinet'|'/info/video-consultation'|'/info/video-call' {
+  return value === '/info/video-consultation' || value === '/info/video-call' ? value : '/cabinet';
 }
 function parseAuthority(value: unknown): {userId:string;email:string;role:StudentRole}|null {
   const x = obj(value);

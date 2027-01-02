@@ -1,0 +1,35 @@
+import {type ReactNode} from 'react';
+import {View,Platform} from 'react-native';
+import {usePathname,useRouter} from 'expo-router';
+import {Button,Card,Text,Icon} from '@/ui';
+import {useTheme} from '@/theme';
+import {directCallEnabled} from '@/services/direct-call-api';
+import {useDirectCall} from '@/services/useDirectCall';
+export function DirectCallHomeCard(){
+ const router=useRouter(),t=useTheme();
+ if(!directCallEnabled)return null;
+ return <Card style={{gap:t.space[2]}}>
+  <View style={{flexDirection:'row',alignItems:'center',gap:t.space[3]}}>
+   <View style={{width:44,height:44,borderRadius:t.radius.md,alignItems:'center',justifyContent:'center',backgroundColor:t.color['primary-soft']}}><Icon name="user" size={24} color={t.color.primary}/></View>
+   <View style={{flex:1}}><Text variant="label">Видеоконсультация</Text><Text variant="body-s" color="text-secondary">Свяжитесь с консультантом прямо в приложении.</Text></View>
+  </View>
+  <Button kind="secondary" label="Позвонить для консультации" onPress={()=>router.push('/info/video-call' as never)} testID="direct-call-home"/>
+  <Text variant="caption" color="text-secondary">Закрытый тестовый режим.</Text>
+ </Card>;
+}
+function IncomingCallBanner(){
+ const pathname=usePathname(),router=useRouter(),t=useTheme();
+ const call=useDirectCall(pathname!=='/info/video-call');
+ if(!directCallEnabled||Platform.OS!=='web'||pathname==='/info/video-call'||!call.incoming)return null;
+ return <View style={{position:'absolute',top:20,left:12,right:12,zIndex:1000,alignItems:'center'}} pointerEvents="box-none">
+  <View style={{width:'100%',maxWidth:460}} accessibilityRole="alert">
+   <Card style={{gap:t.space[2],borderWidth:1,borderColor:t.color.primary}}>
+    <Text variant="h3">Входящий видеозвонок</Text><Text variant="body-s" color="text-secondary">Откройте вызов, чтобы принять или отклонить.</Text>
+    <Button label="Открыть вызов" onPress={()=>router.push('/info/video-call' as never)} testID="incoming-direct-call"/>
+   </Card>
+  </View>
+ </View>;
+}
+export function DirectCallShell({children}:{children:ReactNode}){
+ return <View style={{flex:1}}>{children}<IncomingCallBanner/></View>;
+}

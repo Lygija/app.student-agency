@@ -1,5 +1,6 @@
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { usePublicAuth } from '@/services/PublicAuthProvider';
+import { DirectCallHomeCard } from '@/ui/direct-call-shell';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
@@ -107,6 +108,7 @@ export function PublicHome() {
       </View>
       <Button kind="secondary" label="Спросить Виту" onPress={()=>router.push('/vita')}/>
     </Card>
+    <DirectCallHomeCard/>
     <Text variant="caption" color="text-secondary">Версия в разработке. Реальные заявки пока не принимаются.</Text>
   </Screen>;
 }

@@ -16,7 +16,7 @@ fs.copyFileSync(path.join(__dirname,'vita-keyboard-web.js'),path.join(dest,'vita
 fs.cpSync(path.join(__dirname,'pwa'),path.join(dest,'pwa'),{recursive:true});
 if (!index.includes('/app.student-agency/_expo/') || !index.includes('noindex') || !index.includes('interactive-widget=resizes-content')) throw new Error('Unexpected public build');
 for (const route of ['', 'programs', 'cabinet', 'vita', 'more', 'fit', 'login', 'contact', 'link',
-  'info/about', 'info/directions', 'info/faq', 'info/process', 'info/privacy', 'info/questionnaire', 'info/settings']) {
+  'info/about', 'info/directions', 'info/faq', 'info/process', 'info/privacy', 'info/questionnaire', 'info/settings', 'info/video-call']) {
   const folder = path.join(dest, route);
   fs.mkdirSync(folder, {recursive:true});
   fs.writeFileSync(path.join(folder, 'index.html'), index);
