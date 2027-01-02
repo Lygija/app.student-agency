@@ -1,7 +1,7 @@
 import type {MediaSession} from './consultation-call.mjs';
 const SUPABASE_ORIGIN='https://nnqigzmahdxvbsnvopug.supabase.co';
 const states=['ringing','accepted','connected','ended','declined','missed','failed'] as const;
-const actions=['dial','incoming','status','create_invite','read','accept','decline','poll','signal','connected','hangup'] as const;
+const actions=['public_dial','dial','incoming','status','create_invite','read','accept','decline','poll','signal','connected','hangup'] as const;
 type Action=typeof actions[number];
 type JsonObj=Record<string,unknown>;
 const obj=(x:unknown):JsonObj|null=>x!==null&&typeof x==='object'&&!Array.isArray(x)?x as JsonObj:null;
@@ -49,6 +49,7 @@ export function createDirectCallApi(cfg:Config){
   enabled,
   async status(signal?:AbortSignal):Promise<{role:DirectRole}>{const x=obj(await req('status',null,{},signal));if(x?.role!=='caller'&&x?.role!=='recipient')throw Error('Роль звонка не подтверждена');return {role:x.role};},
   async createInvite():Promise<{token:string;expiresAt:string|number}>{const v=obj(await req('create_invite',null));if(!validGuestInvite(v?.token)||!(typeof v?.expiresAt==='string'&&Number.isFinite(Date.parse(v.expiresAt))||typeof v?.expiresAt==='number'&&Number.isFinite(v.expiresAt)))throw Error('Приглашение не подтверждено');return {token:v.token,expiresAt:v.expiresAt};},
+  async publicDial():Promise<MediaSession>{if(!cfg.getInvite?.()||cfg.getToken())throw Error('Требуется гостевой доступ');const s=session(await req('public_dial',null));if(s.state!=='ringing')throw Error('Вызов не подтверждён');return s;},
   async dial():Promise<MediaSession>{const s=session(await req('dial',null));if(s.state!=='ringing')throw Error('Вызов не подтверждён');return s;},
   async incoming(signal?:AbortSignal):Promise<MediaSession[]>{const result=await req('incoming',null,{},signal);if(!Array.isArray(result)||result.length>1)throw Error('Некорректные входящие');return result.map(v=>{const s=session(v);if(s.state!=='ringing')throw Error('Некорректный входящий');return s;});},
   async call(id:string,action:string,data?:unknown):Promise<any>{
@@ -70,3 +71,9 @@ export function createDirectCallApi(cfg:Config){
 const cfg={enabled:process.env.EXPO_PUBLIC_STUDENT_DIRECT_CALL_PILOT==='1',origin:process.env.EXPO_PUBLIC_STUDENT_SUPABASE_URL,publishableKey:process.env.EXPO_PUBLIC_STUDENT_SUPABASE_PUBLISHABLE_KEY};
 export const directCallEnabled=cfg.enabled&&cfg.origin===SUPABASE_ORIGIN&&/^sb_publishable_[A-Za-z0-9_-]{10,250}$/.test(cfg.publishableKey??'');
 export const directCallApi=(getToken:()=>string|null,getInvite?:()=>string|null)=>createDirectCallApi({...cfg,getToken,getInvite});
+
+// Only an actual home-button press can request auto-dial. URLs cannot arm it.
+let pendingHomeDial=false;
+export function requestHomeDial(){pendingHomeDial=true;}
+export function consumeHomeDial(){const pending=pendingHomeDial;pendingHomeDial=false;return pending;}
+export function createGuestCapability(){return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/g,'');}

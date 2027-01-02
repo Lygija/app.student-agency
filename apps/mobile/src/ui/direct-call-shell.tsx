@@ -3,18 +3,19 @@ import {View,Platform} from 'react-native';
 import {usePathname,useRouter} from 'expo-router';
 import {Button,Card,Text,Icon} from '@/ui';
 import {useTheme} from '@/theme';
-import {directCallEnabled} from '@/services/direct-call-api';
+import {directCallEnabled,requestHomeDial} from '@/services/direct-call-api';
+import {usePublicAuth} from '@/services/PublicAuthProvider';
 import {useDirectCall} from '@/services/useDirectCall';
 export function DirectCallHomeCard(){
- const router=useRouter(),t=useTheme();
+ const router=useRouter(),t=useTheme(),auth=usePublicAuth();
  if(!directCallEnabled)return null;
  return <Card style={{gap:t.space[2]}}>
   <View style={{flexDirection:'row',alignItems:'center',gap:t.space[3]}}>
    <View style={{width:44,height:44,borderRadius:t.radius.md,alignItems:'center',justifyContent:'center',backgroundColor:t.color['primary-soft']}}><Icon name="user" size={24} color={t.color.primary}/></View>
    <View style={{flex:1}}><Text variant="label">Видеоконсультация</Text><Text variant="body-s" color="text-secondary">Свяжитесь с консультантом прямо в приложении.</Text></View>
   </View>
-  <Button kind="secondary" label="Позвонить для консультации" onPress={()=>router.push('/info/video-call' as never)} testID="direct-call-home"/>
-  <Text variant="caption" color="text-secondary">Закрытый тестовый режим.</Text>
+  <Button kind="secondary" label="Позвонить для консультации" onPress={()=>{if(auth.state.busy)return;if(!auth.state.session)requestHomeDial();router.push('/info/video-call' as never);}} testID="direct-call-home"/>
+  <Text variant="caption" color="text-secondary">Временный тестовый режим.</Text>
  </Card>;
 }
 function IncomingCallBanner(){

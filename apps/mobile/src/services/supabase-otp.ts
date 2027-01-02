@@ -1,7 +1,7 @@
 /**
  * Real Supabase Auth email OTP for the public shell. Auth only: no mock account,
- * CRM, Vita, booking or application calls. The browser/native tokens remain in
- * this instance, never in storage or URLs. A reload requires another sign-in.
+ * CRM, Vita, booking or application calls. Closed browser pilot may persist only
+ * a short-lived access token; authority is verified again on reload. No passwords or refresh tokens.
  */
 export const STUDENT_SUPABASE_ORIGIN = 'https://nnqigzmahdxvbsnvopug.supabase.co';
 export type StudentRole = 'client' | 'administrator';
@@ -17,7 +17,9 @@ export class AuthFault extends Error {
 export type OtpConfig = Readonly<{ enabled: boolean; signupEnabled?: boolean; passwordPilot?: boolean; origin?: string; publishableKey?: string }>;
 type Transport = (url: string, init?: RequestInit) => Promise<Response>;
 type Challenge = { email: string; expiresAt: number; attempts: number };
-type Options = { config: OtpConfig; transport?: Transport; now?: () => number; timeoutMs?: number };
+type SessionStorage = {getItem:(key:string)=>string|null;setItem:(key:string,value:string)=>void;removeItem:(key:string)=>void};
+const SESSION_KEY="sa-closed-admin-session-v1";
+type Options = { storage?:SessionStorage; config: OtpConfig; transport?: Transport; now?: () => number; timeoutMs?: number };
 const COOLDOWN = 60_000, LOCAL_CODE_TTL = 600_000, MAX_ATTEMPTS = 5;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -78,7 +80,10 @@ export function createSupabaseOtpAuth(options: Options) {
     for (const listener of listeners) listener();
   }
   function clearTimer() { if (expiry !== null) clearTimeout(expiry); expiry=null; }
+  function removeSaved(){try{options.storage?.removeItem(SESSION_KEY);}catch{/* storage unavailable */}}
+  function persist(session:PublicSession,access:string){if(!passwordPilot)return;try{options.storage?.setItem(SESSION_KEY,JSON.stringify({access,expiresAt:session.expiresAt}));}catch{/* in-memory fallback */}}
   function clearLocal() {
+    removeSaved();
     generation++;
     token=null; challenge=null; clearTimer();
     publish({status:enabled?'guest':'disabled',session:null,busy:false});
@@ -226,6 +231,7 @@ export function createSupabaseOtpAuth(options: Options) {
       if(identity.userId!==verified.userId||identity.email!==email||identity.role!=='administrator'||now()>=verified.expiresAt) throw new AuthFault('forbidden');
       const session=Object.freeze({...identity,expiresAt:verified.expiresAt});
       token=verified.token; returnedToken=null; clearTimer();
+      persist(session,verified.token);
       expiry=setTimeout(()=>{if(state.session===session) clearLocal();},Math.max(0,session.expiresAt-now()));
       publish({status:'authenticated',session});
       return session;
@@ -233,6 +239,23 @@ export function createSupabaseOtpAuth(options: Options) {
       if(returnedToken) void call('/auth/v1/logout?scope=local','POST',undefined,returnedToken).catch(()=>undefined);
       throw e;
     }finally{finish(g);}
+  }
+  async function restore():Promise<PublicSession|null>{
+    if(!passwordPilot||!options.storage||state.session||state.busy)return null;
+    let saved:JsonObject|null=null;
+    try{saved=obj(JSON.parse(options.storage.getItem(SESSION_KEY)??'null'));}catch{removeSaved();return null;}
+    if(!saved)return null;
+    const access=saved.access, expiresAt=saved.expiresAt;
+    if(typeof access!=='string'||access.length>8192||!jwtPattern.test(access)||typeof expiresAt!=='number'||!Number.isSafeInteger(expiresAt)||expiresAt<=now()||expiresAt>now()+86400000){removeSaved();return null;}
+    const g=start();
+    try{
+      const identity=await getAuthority(access);assertCurrent(g);
+      if(identity.role!=='administrator'||expiresAt<=now()){clearLocal();return null;}
+      const session=Object.freeze({...identity,expiresAt});
+      token=access;clearTimer();expiry=setTimeout(()=>{if(state.session===session)clearLocal();},Math.max(0,expiresAt-now()));
+      publish({status:'authenticated',session});return session;
+    } catch(e){if(g===generation&&e instanceof AuthFault&&e.code==='forbidden')clearLocal();return null;}
+    finally{finish(g);}
   }
   async function revalidate():Promise<PublicSession|null> {
     const currentToken=current(), existing=state.session;
@@ -257,7 +280,7 @@ export function createSupabaseOtpAuth(options: Options) {
   }
   return {
     enabled, signupEnabled, passwordPilot, signInPassword, requestCode:(email:string)=>requestOtp(email,'login'),
-    registerCode:(email:string)=>requestOtp(email,'register'), verifyCode, signOut, revalidate,
+    registerCode:(email:string)=>requestOtp(email,'register'), verifyCode, signOut, revalidate, restore,
     getAccessToken:current,
     getSnapshot:()=>state,
     subscribe(listener:()=>void) { listeners.add(listener); return ()=>{listeners.delete(listener);}; },

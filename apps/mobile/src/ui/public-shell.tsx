@@ -88,15 +88,16 @@ export function PublicHome() {
       <Button label="Открыть раздел подбора" onPress={()=>router.push({pathname:'/programs',params:{direction:'',q:'',student:''}})} testID="shell-home-programs"/>
     </Card>
     <View style={{gap:t.space[3]}}>
-      <Text variant="overline" color="text-secondary">{strings.home.directions}</Text>
-      <HorizontalRow testID="home-directions-row">{PUBLIC_DIRECTIONS.map(d=><DirectionTile key={d.id} direction={d} onPress={()=>router.push({pathname:'/programs',params:{direction:d.id,q:'',student:''}})}/>)}</HorizontalRow>
-    </View>
-    <View style={{gap:t.space[3]}}>
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
         <Text variant="overline" color="text-secondary">{strings.home.popular}</Text>
         <Button kind="ghost" label={strings.home.all} onPress={()=>router.push({pathname:'/programs',params:{direction:'',q:'',student:''}})}/>
       </View>
       <PopularPlaceholders/>
+    </View>
+    <DirectCallHomeCard/>
+    <View style={{gap:t.space[3]}}>
+      <Text variant="overline" color="text-secondary">{strings.home.directions}</Text>
+      <HorizontalRow testID="home-directions-row">{PUBLIC_DIRECTIONS.map(d=><DirectionTile key={d.id} direction={d} onPress={()=>router.push({pathname:'/programs',params:{direction:d.id,q:'',student:''}})}/>)}</HorizontalRow>
     </View>
     <Card>
       <View style={{flexDirection:'row',alignItems:'center',gap:t.space[3]}}>
@@ -108,7 +109,6 @@ export function PublicHome() {
       </View>
       <Button kind="secondary" label="Спросить Виту" onPress={()=>router.push('/vita')}/>
     </Card>
-    <DirectCallHomeCard/>
     <Text variant="caption" color="text-secondary">Версия в разработке. Реальные заявки пока не принимаются.</Text>
   </Screen>;
 }
