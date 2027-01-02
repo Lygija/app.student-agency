@@ -1,4 +1,7 @@
 import { withPublicShell, pendingScreen } from '@/ui/public-shell';
+import { PublicAdminPasswordScreen } from '@/ui/PublicAdminPasswordScreen';
+import { PublicOtpLoginScreen } from '@/ui/PublicOtpLoginScreen';
+import { usePublicAuth } from '@/services/PublicAuthProvider';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -107,4 +110,10 @@ function LoginScreen() {
   );
 }
 
-export default withPublicShell(LoginScreen, pendingScreen('Вход', 'Авторизация пока не подключена.'));
+const PendingLogin = pendingScreen('Вход', 'Авторизация пока не подключена.');
+function PublicLoginRoute() {
+  const { enabled, passwordPilot } = usePublicAuth();
+  return enabled ? (passwordPilot ? <PublicAdminPasswordScreen /> : <PublicOtpLoginScreen />) : <PendingLogin />;
+}
+
+export default withPublicShell(LoginScreen, PublicLoginRoute);

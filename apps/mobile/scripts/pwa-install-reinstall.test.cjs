@@ -1,5 +1,5 @@
-const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const src=fs.readFileSync(process.argv[2]||require('node:path').join(__dirname,'pwa/install.js'),'utf8');
+const test=typeof globalThis.test==='function'?globalThis.test:require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const src=fs.readFileSync(require('node:path').join(__dirname,'pwa/install.js'),'utf8');
 function page({state={},standalone=false,android=true,path='/app.student-agency/'}={}){
  const nodes=[],events={},timers=[];
  class El{constructor(){this.children=[];this.removed=false;this.hidden=false;}append(...xs){this.children.push(...xs);}remove(){this.removed=true;}setAttribute(){}addEventListener(e,fn){this[e]=fn;}}

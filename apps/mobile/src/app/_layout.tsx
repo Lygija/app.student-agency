@@ -13,6 +13,7 @@ import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RepositoryProvider } from '@/data/RepositoryProvider';
 import { ServicesProvider } from '@/services/ServicesProvider';
+import { PublicAuthProvider } from '@/services/PublicAuthProvider';
 import { AppPrefsProvider, usePrefs } from '@/state/AppPrefs';
 import { FitAnswersProvider } from '@/state/FitAnswersContext';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -32,7 +33,7 @@ function ThemedApp() {
   const { theme } = usePrefs();
   return (
     <ThemeProvider forced={theme === 'system' ? undefined : theme}>
-      {isPublicShell ? <Navigator /> : <RepositoryProvider>
+      {isPublicShell ? <PublicAuthProvider><Navigator /></PublicAuthProvider> : <RepositoryProvider>
         <ServicesProvider>
           <FitAnswersProvider>
             <Navigator />

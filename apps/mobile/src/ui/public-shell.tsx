@@ -1,4 +1,5 @@
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { usePublicAuth } from '@/services/PublicAuthProvider';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
@@ -140,7 +141,13 @@ export function PublicPrograms() {
 }
 
 export function PublicCabinet() {
-  const t=useTheme(),router=useRouter();
+  const t=useTheme(),router=useRouter(),auth=usePublicAuth();
+  const session=auth.state.session;
+  if(session)return <Screen>
+    <Text variant="h1" role="header">Личный кабинет</Text>
+    <Card style={{gap:t.space[2]}}><Text variant="h3">{session.role==='administrator'?'Администратор':'Пользователь'}</Text><Text>{session.email}</Text><Badge tone="neutral" label="Вход подтверждён"/></Card>
+    <Button kind="secondary" label="Выйти" onPress={()=>void auth.signOut()}/>
+  </Screen>;
   return <Screen>
     <View testID="shell-cabinet-guest" style={{alignItems:'center',gap:t.space[4],marginTop:t.space[10]}}>
       <View style={{width:72,height:72,borderRadius:36,alignItems:'center',justifyContent:'center',backgroundColor:t.color['primary-soft']}}><Icon name="user" size={32} color={t.color.primary}/></View>
@@ -148,7 +155,7 @@ export function PublicCabinet() {
       <Text color="text-secondary" style={{textAlign:'center'}}>Здесь будут ваши анкеты, заявки, уведомления и статусы оформления.</Text>
     </View>
     <Button label="Войти" onPress={()=>router.push('/login')}/>
-    <Text variant="caption" color="text-secondary" style={{textAlign:'center'}}>Авторизация ещё не подключена.</Text>
+    <Text variant="caption" color="text-secondary" style={{textAlign:'center'}}>{auth.enabled?'Вход доступен только для подключённых аккаунтов.':'Авторизация ещё не подключена.'}</Text>
     <Card><Text variant="overline" color="text-secondary">Мои заявки</Text><Text>Вход и история заявок пока недоступны.</Text></Card>
   </Screen>;
 }
