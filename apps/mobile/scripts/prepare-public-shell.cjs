@@ -13,7 +13,10 @@ const index = fs.readFileSync(path.join(src, 'index.html'), 'utf8')
   .replace('</body>', '<script src="/app.student-agency/pwa/install.js?v=20270102-install-order" defer></script></body>')
   .replace('</body>', '<script src="/app.student-agency/vita-keyboard-web.js" defer></script></body>');
 fs.copyFileSync(path.join(__dirname,'vita-keyboard-web.js'),path.join(dest,'vita-keyboard-web.js'));
-fs.copyFileSync(path.join(__dirname,'call-sw.js'),path.join(dest,'call-sw.js'));
+const worker=fs.readFileSync(path.join(__dirname,'call-sw.js'),'utf8');
+const pushKey=process.env.EXPO_PUBLIC_STUDENT_SUPABASE_PUBLISHABLE_KEY||'';
+if(pushKey&&!/^sb_publishable_[A-Za-z0-9_-]{10,250}$/.test(pushKey))throw new Error('Invalid public worker key');
+fs.writeFileSync(path.join(dest,'call-sw.js'),worker.replace('__SA_CALL_PUSH_PUBLISHABLE_KEY__',pushKey));
 fs.cpSync(path.join(__dirname,'pwa'),path.join(dest,'pwa'),{recursive:true});
 if (!index.includes('/app.student-agency/_expo/') || !index.includes('noindex') || !index.includes('interactive-widget=resizes-content')) throw new Error('Unexpected public build');
 for (const route of ['', 'programs', 'cabinet', 'vita', 'more', 'fit', 'login', 'contact', 'link',

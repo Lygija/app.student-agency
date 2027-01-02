@@ -6,6 +6,7 @@ import {Button,Card,Text,Badge,Icon} from '@/ui';
 import {useDirectCall} from '@/services/useDirectCall';
 import {directCallEnabled,validGuestInvite,directCallApi,createGuestCapability,consumeHomeDial,consumeIncomingAccept} from '@/services/direct-call-api';
 import {silenceIncomingTone} from '@/services/incoming-ringtone';
+import {consumeNotificationAction} from '@/services/call-notification-action';
 import {IncomingToneControl} from '@/ui/direct-call-shell';
 import {CallClient} from '@/services/consultation-call.mjs';
 import type {MediaSession,MediaState,MediaControlState,RemoteVideoState} from '@/services/consultation-call.mjs';
@@ -97,6 +98,15 @@ export default function DirectCallPanel(){
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[a.incoming?.id,a.role,active,busy]);
  const decline=()=>void run(async()=>{if(a.incoming){silenceIncomingTone(a.incoming.id);await api.call(a.incoming.id,'decline');note('declined');}});
+ useEffect(()=>{
+  if(!a.incoming||a.role!=='recipient'||active||busy)return;
+  const id=a.incoming.id;let alive=true,pending=false;
+  const check=async()=>{if(pending||!alive)return;pending=true;try{const action=await consumeNotificationAction(id);if(alive&&action==='accept')accept();else if(alive&&action==='decline')decline();}finally{pending=false;}};
+  void check();const timer=setInterval(()=>void check(),700);
+  return()=>{alive=false;clearInterval(timer);};
+ // Only a one-shot action stored by an explicit notification click may be consumed.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[a.incoming?.id,a.role,active,busy]);
  const hangup=()=>void run(async()=>{await client.current?.hangup();note('ended');setActive(false);});
  if(!directCallEnabled)return <Card><Text>Видеоконсультации пока подключаются.</Text></Card>;
  if(a.auth.state.session&&a.auth.state.session.role!=='administrator')return <Card><Text>Тест доступен только администраторам.</Text></Card>;
