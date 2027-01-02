@@ -147,9 +147,10 @@ export function PublicCabinet() {
   const session=auth.state.session;
   if(session)return <Screen>
     <Text variant="h1" role="header">Личный кабинет</Text>
-    <Card style={{gap:t.space[2]}}><Text variant="h3">{session.role==='administrator'?'Администратор':'Пользователь'}</Text><Text>{session.email}</Text><Badge tone="neutral" label="Вход подтверждён"/></Card>
+    <Card style={{gap:t.space[2]}}><Text variant="h3">{session.role==='administrator'?'Администратор':'Пользователь'}</Text><Text>{session.email}</Text><Badge tone="neutral" label="Вход подтверждён"/>{auth.state.persisted===false?<Text color="warning" variant="caption">Браузер не разрешил сохранить сессию.</Text>:<Text variant="caption" color="text-secondary">Сессия сохранена на устройстве.</Text>}</Card>
     <Button kind="secondary" label="Выйти" onPress={()=>void auth.signOut()}/>
   </Screen>;
+  if(auth.state.busy)return <Screen><Text variant="h1">Личный кабинет</Text><Text>Восстанавливаем вход…</Text></Screen>;
   return <Screen>
     <View testID="shell-cabinet-guest" style={{alignItems:'center',gap:t.space[4],marginTop:t.space[10]}}>
       <View style={{width:72,height:72,borderRadius:36,alignItems:'center',justifyContent:'center',backgroundColor:t.color['primary-soft']}}><Icon name="user" size={32} color={t.color.primary}/></View>

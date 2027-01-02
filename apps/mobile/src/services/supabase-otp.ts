@@ -1,12 +1,14 @@
+import type {SessionStorage} from "./browser-session-storage";
 /**
  * Real Supabase Auth email OTP for the public shell. Auth only: no mock account,
- * CRM, Vita, booking or application calls. Closed browser pilot may persist only
- * a short-lived access token; authority is verified again on reload. No passwords or refresh tokens.
+ * CRM, Vita, booking or application calls. Closed browser pilot persists
+ * a short-lived access token and rotating renewal credential for the closed pilot.
+ * Authority is verified on reload/renewal. Passwords are never stored.
  */
 export const STUDENT_SUPABASE_ORIGIN = 'https://nnqigzmahdxvbsnvopug.supabase.co';
 export type StudentRole = 'client' | 'administrator';
 export type PublicSession = Readonly<{ userId: string; email: string; role: StudentRole; expiresAt: number }>;
-export type AuthState = Readonly<{ status: 'disabled' | 'guest' | 'authenticated'; session: PublicSession | null; busy: boolean }>;
+export type AuthState = Readonly<{ status: 'disabled' | 'guest' | 'authenticated'; session: PublicSession | null; busy: boolean; persisted?: boolean }>;
 export type AuthFaultCode = 'disabled'|'busy'|'invalid_email'|'invalid_code'|'too_soon'|'expired'|'locked'|'wrong_code'|'wrong_password'|'unavailable'|'forbidden'|'not_authenticated'|'interrupted';
 export class AuthFault extends Error {
   readonly code: AuthFaultCode; readonly retryInSec?: number;
@@ -17,7 +19,6 @@ export class AuthFault extends Error {
 export type OtpConfig = Readonly<{ enabled: boolean; signupEnabled?: boolean; passwordPilot?: boolean; origin?: string; publishableKey?: string }>;
 type Transport = (url: string, init?: RequestInit) => Promise<Response>;
 type Challenge = { email: string; expiresAt: number; attempts: number };
-type SessionStorage = {getItem:(key:string)=>string|null;setItem:(key:string,value:string)=>void;removeItem:(key:string)=>void};
 const SESSION_KEY="sa-closed-admin-session-v1";
 type Options = { storage?:SessionStorage; config: OtpConfig; transport?: Transport; now?: () => number; timeoutMs?: number };
 const COOLDOWN = 60_000, LOCAL_CODE_TTL = 600_000, MAX_ATTEMPTS = 5;
@@ -70,6 +71,8 @@ export function createSupabaseOtpAuth(options: Options) {
   const timeoutMs = options.timeoutMs ?? 15000;
   let state: AuthState = Object.freeze({status:enabled?'guest':'disabled',session:null,busy:false});
   let token: string|null = null;
+  const validRefresh=(x:unknown):x is string=>typeof x==='string'&&/^[A-Za-z0-9_-]{10,512}$/.test(x);
+  const maxRemember=24*60*60*1000;
   let challenge: Challenge|null = null;
   let lastRequestAt: number|null = null;
   let generation = 0;
@@ -80,17 +83,19 @@ export function createSupabaseOtpAuth(options: Options) {
     for (const listener of listeners) listener();
   }
   function clearTimer() { if (expiry !== null) clearTimeout(expiry); expiry=null; }
-  function removeSaved(){try{options.storage?.removeItem(SESSION_KEY);}catch{/* storage unavailable */}}
-  function persist(session:PublicSession,access:string){if(!passwordPilot)return;try{options.storage?.setItem(SESSION_KEY,JSON.stringify({access,expiresAt:session.expiresAt}));}catch{/* in-memory fallback */}}
+  async function removeSaved(){try{await options.storage?.removeItem(SESSION_KEY);}catch{/* storage unavailable */}}
+  async function persist(session:{expiresAt:number},access:string,refresh:unknown,until:number){if(!passwordPilot||!options.storage)return false;try{await options.storage.setItem(SESSION_KEY,JSON.stringify({access,expiresAt:session.expiresAt,savedAt:now(),...(validRefresh(refresh)?{refresh,until}:{})}));return true;}catch{return false;}}
+  function expireMemory(){generation++;token=null;clearTimer();publish({status:'guest',session:null,busy:false});void restore();}
+  function scheduleSession(session:PublicSession){clearTimer();expiry=setTimeout(()=>{if(state.session===session){if(passwordPilot)expireMemory();else clearLocal();}},Math.max(0,session.expiresAt-now()));}
   function clearLocal() {
-    removeSaved();
+    void removeSaved();
     generation++;
     token=null; challenge=null; clearTimer();
-    publish({status:enabled?'guest':'disabled',session:null,busy:false});
+    publish({status:enabled?'guest':'disabled',session:null,busy:false,persisted:false});
   }
   function current(): string|null {
     if (!token || !state.session) return null;
-    if (now() >= state.session.expiresAt) { clearLocal(); return null; }
+    if (now() >= state.session.expiresAt) { if(passwordPilot)expireMemory();else clearLocal(); return null; }
     return token;
   }
   function start(): number {
@@ -100,7 +105,7 @@ export function createSupabaseOtpAuth(options: Options) {
   }
   function assertCurrent(g:number) { if (g!==generation) throw new AuthFault('interrupted'); }
   function finish(g:number) { if (g===generation) publish({busy:false}); }
-  async function call(path: '/auth/v1/token?grant_type=password'|'/auth/v1/user'|'/auth/v1/otp'|'/auth/v1/verify'|'/auth/v1/logout?scope=local'|'/functions/v1/student-agency-auth-role', method:'POST'|'GET', body?: JsonObject, authToken?:string): Promise<{ok:boolean;status:number;payload:unknown}> {
+  async function call(path: '/auth/v1/token?grant_type=password'|'/auth/v1/token?grant_type=refresh_token'|'/auth/v1/user'|'/auth/v1/otp'|'/auth/v1/verify'|'/auth/v1/logout?scope=local'|'/functions/v1/student-agency-auth-role', method:'POST'|'GET', body?: JsonObject, authToken?:string): Promise<{ok:boolean;status:number;payload:unknown}> {
     if (!enabled) throw new AuthFault('disabled');
     const controller = new AbortController();
     const timer=setTimeout(()=>controller.abort(),timeoutMs);
@@ -231,9 +236,9 @@ export function createSupabaseOtpAuth(options: Options) {
       if(identity.userId!==verified.userId||identity.email!==email||identity.role!=='administrator'||now()>=verified.expiresAt) throw new AuthFault('forbidden');
       const session=Object.freeze({...identity,expiresAt:verified.expiresAt});
       token=verified.token; returnedToken=null; clearTimer();
-      persist(session,verified.token);
-      expiry=setTimeout(()=>{if(state.session===session) clearLocal();},Math.max(0,session.expiresAt-now()));
-      publish({status:'authenticated',session});
+      const persisted=await persist(session,verified.token,obj(response.payload)?.refresh_token,now()+maxRemember);assertCurrent(g);
+      scheduleSession(session);
+      publish({status:'authenticated',session,persisted});
       return session;
     }catch(e){
       if(returnedToken) void call('/auth/v1/logout?scope=local','POST',undefined,returnedToken).catch(()=>undefined);
@@ -242,19 +247,36 @@ export function createSupabaseOtpAuth(options: Options) {
   }
   async function restore():Promise<PublicSession|null>{
     if(!passwordPilot||!options.storage||state.session||state.busy)return null;
-    let saved:JsonObject|null=null;
-    try{saved=obj(JSON.parse(options.storage.getItem(SESSION_KEY)??'null'));}catch{removeSaved();return null;}
-    if(!saved)return null;
-    const access=saved.access, expiresAt=saved.expiresAt;
-    if(typeof access!=='string'||access.length>8192||!jwtPattern.test(access)||typeof expiresAt!=='number'||!Number.isSafeInteger(expiresAt)||expiresAt<=now()||expiresAt>now()+86400000){removeSaved();return null;}
     const g=start();
-    try{
+    const recover=async()=>{
+      let saved:JsonObject|null=null;
+      try{saved=obj(JSON.parse(await options.storage!.getItem(SESSION_KEY)??'null'));}catch{return null;}
+      assertCurrent(g);if(!saved)return null;
+      let access=saved.access, expiresAt=saved.expiresAt;
+      const until=typeof saved.until==='number'&&Number.isSafeInteger(saved.until)?saved.until:0;
+      if(typeof access!=='string'||access.length>8192||!jwtPattern.test(access)||typeof expiresAt!=='number'||!Number.isSafeInteger(expiresAt)||expiresAt>now()+86400000){await removeSaved();return null;}
+      if(expiresAt<=now()){
+        if(!validRefresh(saved.refresh)||until<=now()||until>now()+maxRemember){await removeSaved();return null;}
+        const response=await call('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:saved.refresh});
+        assertCurrent(g);
+        if(!response.ok){if([400,401,403,422].includes(response.status))await removeSaved();return null;}
+        const verified=parseToken(response.payload,now());
+        if(!verified){await removeSaved();return null;}
+        // Persist the rotated credential before checking authority. A transient
+        // network failure must not lose the only valid renewal credential.
+        const persisted=await persist(verified,verified.token,obj(response.payload)?.refresh_token,until);assertCurrent(g);
+        const identity=await getAuthority(verified.token);assertCurrent(g);
+        if(identity.role!=='administrator'||identity.userId!==verified.userId||identity.email!==verified.email){await removeSaved();return null;}
+        const session=Object.freeze({...identity,expiresAt:verified.expiresAt});
+        token=verified.token;scheduleSession(session);publish({status:'authenticated',session,persisted});return session;
+      }
       const identity=await getAuthority(access);assertCurrent(g);
       if(identity.role!=='administrator'||expiresAt<=now()){clearLocal();return null;}
       const session=Object.freeze({...identity,expiresAt});
-      token=access;clearTimer();expiry=setTimeout(()=>{if(state.session===session)clearLocal();},Math.max(0,expiresAt-now()));
-      publish({status:'authenticated',session});return session;
-    } catch(e){if(g===generation&&e instanceof AuthFault&&e.code==='forbidden')clearLocal();return null;}
+      token=access;scheduleSession(session);publish({status:'authenticated',session,persisted:true});return session;
+    };
+    try{return await (options.storage.withLock?options.storage.withLock(recover):recover());}
+    catch(e){if(g===generation&&e instanceof AuthFault&&e.code==='forbidden')clearLocal();return null;}
     finally{finish(g);}
   }
   async function revalidate():Promise<PublicSession|null> {
@@ -269,13 +291,13 @@ export function createSupabaseOtpAuth(options: Options) {
         clearLocal(); return null;
       }
       return existing;
-    } catch {
-      if(g===generation) clearLocal();
+    } catch(e) {
+      if(g===generation&&e instanceof AuthFault&&e.code==='forbidden')clearLocal();
       return null;
     } finally { finish(g); }
   }
   async function signOut():Promise<void> {
-    const old=current(); clearLocal(); // immediate even if offline or server times out
+    const old=token; clearLocal(); await removeSaved(); // immediate even if offline or server times out
     if (old) { try { await call('/auth/v1/logout?scope=local','POST',undefined,old); } catch { /* local access already removed */ } }
   }
   return {
