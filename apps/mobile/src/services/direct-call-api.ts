@@ -1,7 +1,7 @@
 import type {MediaSession} from './consultation-call.mjs';
 const SUPABASE_ORIGIN='https://nnqigzmahdxvbsnvopug.supabase.co';
 const states=['ringing','accepted','connected','ended','declined','missed','failed'] as const;
-const actions=['public_dial','dial','incoming','status','create_invite','read','accept','decline','poll','signal','connected','hangup'] as const;
+const actions=['push_register','push_remove','push_status','public_dial','dial','incoming','status','create_invite','read','accept','decline','poll','signal','connected','hangup'] as const;
 type Action=typeof actions[number];
 type JsonObj=Record<string,unknown>;
 const obj=(x:unknown):JsonObj|null=>x!==null&&typeof x==='object'&&!Array.isArray(x)?x as JsonObj:null;
@@ -33,7 +33,7 @@ export function createDirectCallApi(cfg:Config){
   if(token&&invite)throw Error('Выберите один способ доступа');
   if(invite&&!validGuestInvite(invite))throw Error('Некорректное приглашение');
   if(!invite&&(!token||!/^[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+$/.test(token)||token.length>8192))throw Error('Войдите в кабинет или откройте приглашение');
-  if(invite&&['create_invite','accept','decline','incoming'].includes(action))throw Error('Доступно только консультанту');
+  if(invite&&['create_invite','accept','decline','incoming','push_register','push_remove','push_status'].includes(action))throw Error('Доступно только консультанту');
   if(!(actions as readonly string[]).includes(action)||id!==null&&!uuid(id))throw Error('Некорректный вызов');
   const controller=new AbortController(),abort=()=>controller.abort(),timer=setTimeout(abort,10000);
   signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
@@ -49,6 +49,9 @@ export function createDirectCallApi(cfg:Config){
   enabled,
   async status(signal?:AbortSignal):Promise<{role:DirectRole}>{const x=obj(await req('status',null,{},signal));if(x?.role!=='caller'&&x?.role!=='recipient')throw Error('Роль звонка не подтверждена');return {role:x.role};},
   async createInvite():Promise<{token:string;expiresAt:string|number}>{const v=obj(await req('create_invite',null));if(!validGuestInvite(v?.token)||!(typeof v?.expiresAt==='string'&&Number.isFinite(Date.parse(v.expiresAt))||typeof v?.expiresAt==='number'&&Number.isFinite(v.expiresAt)))throw Error('Приглашение не подтверждено');return {token:v.token,expiresAt:v.expiresAt};},
+  async pushRegister(sub:{endpoint:string;p256dh:string;auth:string}):Promise<boolean>{const r=obj(await req('push_register',null,sub));return r?.enabled===true;},
+  async pushRemove():Promise<boolean>{const r=obj(await req('push_remove',null));return r?.enabled===false;},
+  async pushStatus():Promise<boolean>{const r=obj(await req('push_status',null));return r?.enabled===true;},
   async publicDial():Promise<MediaSession>{if(!cfg.getInvite?.()||cfg.getToken())throw Error('Требуется гостевой доступ');const s=session(await req('public_dial',null));if(s.state!=='ringing')throw Error('Вызов не подтверждён');return s;},
   async dial():Promise<MediaSession>{const s=session(await req('dial',null));if(s.state!=='ringing')throw Error('Вызов не подтверждён');return s;},
   async incoming(signal?:AbortSignal):Promise<MediaSession[]>{const result=await req('incoming',null,{},signal);if(!Array.isArray(result)||result.length>1)throw Error('Некорректные входящие');return result.map(v=>{const s=session(v);if(s.state!=='ringing')throw Error('Некорректный входящий');return s;});},

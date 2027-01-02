@@ -13,6 +13,7 @@ const index = fs.readFileSync(path.join(src, 'index.html'), 'utf8')
   .replace('</body>', '<script src="/app.student-agency/pwa/install.js?v=20270102-reinstall" defer></script></body>')
   .replace('</body>', '<script src="/app.student-agency/vita-keyboard-web.js" defer></script></body>');
 fs.copyFileSync(path.join(__dirname,'vita-keyboard-web.js'),path.join(dest,'vita-keyboard-web.js'));
+fs.copyFileSync(path.join(__dirname,'call-sw.js'),path.join(dest,'call-sw.js'));
 fs.cpSync(path.join(__dirname,'pwa'),path.join(dest,'pwa'),{recursive:true});
 if (!index.includes('/app.student-agency/_expo/') || !index.includes('noindex') || !index.includes('interactive-widget=resizes-content')) throw new Error('Unexpected public build');
 for (const route of ['', 'programs', 'cabinet', 'vita', 'more', 'fit', 'login', 'contact', 'link',

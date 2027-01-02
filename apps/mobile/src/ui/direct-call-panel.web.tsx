@@ -1,13 +1,33 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {View} from 'react-native';
+import {Pressable,View} from 'react-native';
+import Svg,{Path} from 'react-native-svg';
+import {useTheme} from '@/theme';
 import {Button,Card,Text,Badge} from '@/ui';
 import {useDirectCall} from '@/services/useDirectCall';
 import {directCallEnabled,validGuestInvite,directCallApi,createGuestCapability,consumeHomeDial} from '@/services/direct-call-api';
 import {silenceIncomingTone,unlockIncomingTone} from '@/services/incoming-ringtone';
 import {CallClient} from '@/services/consultation-call.mjs';
-import type {MediaSession} from '@/services/consultation-call.mjs';
+import type {MediaSession,MediaState,MediaControlState} from '@/services/consultation-call.mjs';
 const terminal=['ended','declined','missed','failed'];
 const labels:Record<string,string>={ringing:'Ожидание ответа',accepted:'Соединяемся…',connected:'На связи',ended:'Звонок завершён',missed:'Нет ответа',declined:'Вызов отклонён',failed:'Соединение не установлено'};
+const emptyMediaState:MediaState={microphone:'unavailable',camera:'unavailable',speaker:'unavailable'};
+const controlLabels={microphone:'Микрофон',camera:'Камера',speaker:'Звук'};
+const controlStateLabels:Record<MediaControlState,string>={on:'Включено',off:'Выключено',unavailable:'Недоступно'};
+const controlIcons={
+ microphone:['M9 10V5a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0Z','M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8'],
+ camera:['M3 6h13v12H3z','M16 10l5-3v10l-5-3'],
+ speaker:['M3 9h4l5-4v14l-5-4H3z','M16 9a4 4 0 0 1 0 6M19 5a9 9 0 0 1 0 14'],
+};
+function MediaControl({name,state,onPress}:{name:keyof MediaState;state:MediaControlState;onPress:()=>void}){
+ const t=useTheme(),enabled=state==='on',unavailable=state==='unavailable';
+ const ink=enabled?'success':unavailable?'text-disabled':'danger';
+ const background=enabled?'success-soft':unavailable?'surface-sunken':'danger-soft';
+ return <Pressable testID={'call-control-'+name} accessibilityRole="button" accessibilityLabel={controlLabels[name]+': '+controlStateLabels[state]} accessibilityState={{selected:enabled,disabled:unavailable}} disabled={unavailable} onPress={onPress} style={({pressed})=>({flex:1,minWidth:92,minHeight:72,gap:3,alignItems:'center',justifyContent:'center',paddingHorizontal:6,paddingVertical:8,borderRadius:t.radius.md,borderWidth:1,borderColor:t.color[enabled?'success':unavailable?'border':'danger'],backgroundColor:t.color[background],opacity:pressed?0.76:1})}>
+  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={t.color[ink]} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" accessibilityElementsHidden importantForAccessibility="no">{controlIcons[name].map(d=><Path key={d} d={d}/>)}{!enabled?<Path d="M3 3L21 21" strokeWidth={2.2}/>:null}</Svg>
+  <Text variant="label" color={ink} style={{textAlign:'center'}}>{controlLabels[name]}</Text>
+  <Text variant="caption" color={ink} style={{textAlign:'center'}}>{controlStateLabels[state]}</Text>
+ </Pressable>;
+}
 export default function DirectCallPanel(){
  const [invite]=useState<string|null>(()=>{const h=globalThis.location?.hash??'';const token=h.startsWith('#invite=')?h.slice(8):null;return validGuestInvite(token)?token:null;});
  useEffect(()=>{if(globalThis.location?.hash?.startsWith('#invite=')){globalThis.history.replaceState(globalThis.history.state,'',globalThis.location.pathname+globalThis.location.search);}},[]);
@@ -15,6 +35,7 @@ export default function DirectCallPanel(){
  const publicGuest=!a.auth.state.session&&!a.guest;
  const publicToken=useRef<string|null>(null);
  const explicitHomeDial=useRef(false);
+ const [mediaState,setMediaState]=useState<MediaState>(emptyMediaState);
  const [active,setActive]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  const local=useRef<HTMLVideoElement>(null),remote=useRef<HTMLVideoElement>(null),client=useRef<CallClient|null>(null),alive=useRef(true),operation=useRef(false);
  const guestHasAccess=a.hasAccess;
@@ -40,7 +61,8 @@ export default function DirectCallPanel(){
  const make=(role:'guest'|'owner',incoming?:MediaSession,listenOnly=false)=>{
   if(!local.current||!remote.current)throw Error('Видеокомната не открыта');
   const callApi=publicGuest?directCallApi(()=>null,()=>publicToken.current):api;
-  const c=new CallClient({role,localVideo:local.current,remoteVideo:remote.current,onState:note,onError:fail,iceServers:incoming?.iceServers??[],...(listenOnly?{media:async()=>new MediaStream()}:publicGuest?{media:async()=>{if(!navigator.mediaDevices?.getUserMedia)return new MediaStream();try{return await navigator.mediaDevices.getUserMedia({video:true,audio:true});}catch(e){if(e instanceof DOMException&&['NotFoundError','OverconstrainedError','NotSupportedError'].includes(e.name))return new MediaStream();throw e;}}}:{}),api:{dial:()=>publicGuest?callApi.publicDial():callApi.dial(),call:(id,action,data)=>callApi.call(id,action,data)}});
+  setMediaState(emptyMediaState);
+  const c:CallClient=new CallClient({role,localVideo:local.current,remoteVideo:remote.current,onState:note,onError:fail,onMediaState:state=>{if(alive.current&&client.current===c)setMediaState(state);},iceServers:incoming?.iceServers??[],...(listenOnly?{media:async()=>new MediaStream()}:publicGuest?{media:async()=>{if(!navigator.mediaDevices?.getUserMedia)return new MediaStream();try{return await navigator.mediaDevices.getUserMedia({video:true,audio:true});}catch(e){if(e instanceof DOMException&&['NotFoundError','OverconstrainedError','NotSupportedError'].includes(e.name))return new MediaStream();throw e;}}}:{}),api:{dial:()=>publicGuest?callApi.publicDial():callApi.dial(),call:(id,action,data)=>callApi.call(id,action,data)}});
   client.current=c;return c;
  };
  const dial=(listenOnly=false)=>void run(async()=>{if(publicGuest)publicToken.current=createGuestCapability();const c=make('guest',undefined,listenOnly);await c.dial('pilot');if(alive.current)setActive(true);});
@@ -67,7 +89,11 @@ export default function DirectCallPanel(){
    <video ref={local} muted autoPlay playsInline style={{width:'100%',maxHeight:160,background:'#182032',borderRadius:8,display:active||busy?'block':'none'}}/>
    <video ref={remote} autoPlay playsInline controls style={{width:'100%',maxHeight:280,background:'#182032',borderRadius:8,display:active||busy?'block':'none'}}/>
   </View>
-  {active?<><Button kind="secondary" label="Микрофон" onPress={()=>client.current?.toggle('audio')}/><Button kind="secondary" label="Камера" onPress={()=>client.current?.toggle('video')}/><Button kind="secondary" label="Включить звук" onPress={()=>void remote.current?.play().catch(()=>setError('Нажмите на видео для звука'))}/><Button label="Завершить" onPress={hangup}/></>:null}
+  {active?<><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+   <MediaControl name="microphone" state={mediaState.microphone} onPress={()=>client.current?.toggle('audio')}/>
+   <MediaControl name="camera" state={mediaState.camera} onPress={()=>client.current?.toggle('video')}/>
+   <MediaControl name="speaker" state={mediaState.speaker} onPress={()=>{setError('');void client.current?.toggleSpeaker().catch(()=>setError('Нажмите на видео для звука'));}}/>
+  </View><Button label="Завершить" onPress={hangup}/></>:null}
   <Text variant="caption" color="text-secondary">Временный тестовый звонок консультанту. Камера и микрофон включаются после нажатия кнопки. Запись разговора не ведётся.</Text>
  </Card>;
 }

@@ -1,5 +1,7 @@
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { usePublicAuth } from '@/services/PublicAuthProvider';
+import { CallPushControl } from '@/ui/call-push-control';
+import { disableCallPush } from '@/services/call-push-web';
 import { DirectCallHomeCard } from '@/ui/direct-call-shell';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
@@ -148,7 +150,8 @@ export function PublicCabinet() {
   if(session)return <Screen>
     <Text variant="h1" role="header">Личный кабинет</Text>
     <Card style={{gap:t.space[2]}}><Text variant="h3">{session.role==='administrator'?'Администратор':'Пользователь'}</Text><Text>{session.email}</Text><Badge tone="neutral" label="Вход подтверждён"/>{auth.state.persisted===false?<Text color="warning" variant="caption">Браузер не разрешил сохранить сессию.</Text>:<Text variant="caption" color="text-secondary">Сессия сохранена на устройстве.</Text>}</Card>
-    <Button kind="secondary" label="Выйти" onPress={()=>void auth.signOut()}/>
+    {session.role==='administrator'?<CallPushControl/>:null}
+    <Button kind="secondary" label="Выйти" onPress={()=>void disableCallPush(auth.getAccessToken).catch(()=>undefined).finally(()=>auth.signOut())}/>
   </Screen>;
   if(auth.state.busy)return <Screen><Text variant="h1">Личный кабинет</Text><Text>Восстанавливаем вход…</Text></Screen>;
   return <Screen>
