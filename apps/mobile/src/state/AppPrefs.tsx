@@ -29,7 +29,7 @@ interface PrefsState {
 const Ctx = createContext<PrefsState | null>(null);
 
 export function AppPrefsProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<ThemePreference>('system');
+  const [theme, setTheme] = useState<ThemePreference>('dark');
   const [list, setList] = useState<Questionnaire[]>([]);
 
   const create = useCallback(() => {

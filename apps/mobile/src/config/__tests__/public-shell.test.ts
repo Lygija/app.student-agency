@@ -22,3 +22,9 @@ describe('program filter order', () => {
     expect(source).toMatch(/<Chip label=\{S\.allDirections\} selected=\{!direction\} onPress=\{\(\) => setDirection\(undefined\)\} \/>\s*<Chip label=\{S\.studentsOnly\} selected=\{studentsOnly\} onPress=\{\(\) => setStudentsOnly\(!studentsOnly\)\} \/>\s*\{directions\.state\.status/);
   });
 });
+
+it('starts with dark theme and retains existing manual setting', () => {
+  const prefs=readFileSync(join(__dirname,'../../state/AppPrefs.tsx'),'utf8');
+  expect(prefs).toContain("useState<ThemePreference>('dark')");
+  expect(prefs).toContain("theme, setTheme");
+});
