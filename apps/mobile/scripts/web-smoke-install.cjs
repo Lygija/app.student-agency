@@ -29,13 +29,15 @@ const ios='Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/60
   assert.equal(manifest.start_url,base);assert.equal(manifest.scope,base);assert.equal(manifest.display,'standalone');assert.deepEqual(manifest.icons.map(x=>x.sizes),['192x192','512x512']);
   for(const i of manifest.icons){assert.equal((await p.request.get(origin+i.src)).status(),200);}
   await p.evaluate(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{window.__installCalled=true};e.userChoice=Promise.resolve({outcome:'accepted'});window.dispatchEvent(e)});
-  await p.clock.fastForward(14000);assert.equal(await a.count(),0);
-  await p.clock.fastForward(2000);await a.waitFor();await a.getByRole('button',{name:'Установить'}).click();await p.waitForFunction(()=>window.__installCalled===true);assert.equal(await a.count(),0);
-  await p.reload();await p.clock.fastForward(17000);assert.equal(await a.count(),0,'accepted suppresses next visit');await c.close();
+  await p.clock.fastForward(1000);assert.equal(await a.count(),0);
+  await p.clock.fastForward(1000);await a.waitFor();await a.getByRole('button',{name:'Установить'}).click();await p.waitForFunction(()=>window.__installCalled===true);assert.equal(await a.count(),0);
+  await p.reload();await p.clock.fastForward(2000);
+  await p.evaluate(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{};e.userChoice=Promise.resolve({outcome:'accepted'});window.dispatchEvent(e)});
+  await a.waitFor();assert.equal(await a.count(),1,'fresh install eligibility after uninstall ignores retained installed marker');await c.close();
   const c2=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:ios});
   const p2=await c2.newPage();await p2.clock.install();await p2.goto(origin+base);await p2.clock.fastForward(16000);
   await p2.locator('#sa-install-offer').getByRole('button',{name:'Как установить'}).click();await p2.getByText('На экран «Домой»',{exact:false}).waitFor();await p2.locator('#sa-install-offer').getByRole('button',{name:'Не сейчас'}).click();
-  await p2.reload();await p2.clock.fastForward(17000);assert.equal(await p2.locator('#sa-install-offer').count(),0,'dismissed suppresses next visit');await c2.close();
+  await p2.reload();await p2.clock.fastForward(2000);await p2.locator('#sa-install-offer').waitFor();assert.equal(await p2.locator('#sa-install-offer').count(),1,'dismissal only suppresses current visit');await c2.close();
   const c3=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:android});
   const p3=await c3.newPage();await p3.clock.install();await p3.goto(origin+base+'vita/');await p3.clock.fastForward(18000);assert.equal(await p3.locator('#sa-install-offer').count(),0,'do not interrupt chat');await c3.close();
   const c5=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:android});
