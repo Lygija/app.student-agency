@@ -40,7 +40,7 @@
       desc.hidden=false;desc.textContent=ios?'В Safari нажмите «Поделиться», затем «На экран «Домой»».':'Откройте меню браузера ⋮ и выберите «Установить приложение» или «Добавить на главный экран».';
       action.hidden=true;
     });
-    actions.append(dismiss,action);panel.append(title,desc,actions);document.body.append(panel);
+    actions.append(action,dismiss);panel.append(title,desc,actions);document.body.append(panel);
   };
   window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();deferred=e;remove();render();});
   window.addEventListener('appinstalled',()=>finish(true));
