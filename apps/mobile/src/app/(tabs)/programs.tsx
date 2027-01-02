@@ -64,12 +64,12 @@ function ProgramsScreen() {
 
       <HorizontalRow testID="programs-filters-row">
         <Chip label={S.allDirections} selected={!direction} onPress={() => setDirection(undefined)} />
+        <Chip label={S.studentsOnly} selected={studentsOnly} onPress={() => setStudentsOnly(!studentsOnly)} />
         {directions.state.status === 'ready'
           ? directions.state.data.map((d) => (
               <Chip key={d.id} label={d.title} selected={direction === d.id} onPress={() => setDirection(direction === d.id ? undefined : d.id)} />
             ))
           : null}
-        <Chip label={S.studentsOnly} selected={studentsOnly} onPress={() => setStudentsOnly(!studentsOnly)} />
       </HorizontalRow>
 
       {programs.state.status !== 'ready' ? (
