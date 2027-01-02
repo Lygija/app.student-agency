@@ -3,6 +3,7 @@ import {View} from 'react-native';
 import {Button,Card,Text,Badge} from '@/ui';
 import {useDirectCall} from '@/services/useDirectCall';
 import {directCallEnabled,validGuestInvite,directCallApi,createGuestCapability,consumeHomeDial} from '@/services/direct-call-api';
+import {silenceIncomingTone,unlockIncomingTone} from '@/services/incoming-ringtone';
 import {CallClient} from '@/services/consultation-call.mjs';
 import type {MediaSession} from '@/services/consultation-call.mjs';
 const terminal=['ended','declined','missed','failed'];
@@ -49,8 +50,8 @@ export default function DirectCallPanel(){
   // Run once for a deliberate press on the home screen.
   // eslint-disable-next-line react-hooks/exhaustive-deps
  },[publicGuest]);
- const accept=()=>void run(async()=>{if(!a.incoming)return;const c=make('owner',a.incoming);await c.accept(a.incoming);if(alive.current)setActive(true);});
- const decline=()=>void run(async()=>{if(a.incoming){await api.call(a.incoming.id,'decline');note('declined');}});
+ const accept=()=>void run(async()=>{if(!a.incoming)return;silenceIncomingTone(a.incoming.id);const c=make('owner',a.incoming);await c.accept(a.incoming);if(alive.current)setActive(true);});
+ const decline=()=>void run(async()=>{if(a.incoming){silenceIncomingTone(a.incoming.id);await api.call(a.incoming.id,'decline');note('declined');}});
  const hangup=()=>void run(async()=>{await client.current?.hangup();note('ended');setActive(false);});
  if(!directCallEnabled)return <Card><Text>Видеоконсультации пока подключаются.</Text></Card>;
  if(a.auth.state.session&&a.auth.state.session.role!=='administrator')return <Card><Text>Тест доступен только администраторам.</Text></Card>;
@@ -58,7 +59,7 @@ export default function DirectCallPanel(){
   <Text variant="h3">Тестовая видеоконсультация</Text>
   <Badge tone="neutral" label={(a.role==='caller'||publicGuest)?'Исходящий звонок':a.role==='recipient'?'Приём звонков':'Проверяем доступ'}/>
   {!publicGuest&&!a.role&&!a.error?<Text>Подключаем сервис звонков…</Text>:null}
-  {!active&&a.role==='recipient'&&!a.incoming?<Text>Ожидание входящего вызова. Оставьте приложение открытым.</Text>:null}
+  {!active&&a.role==='recipient'&&!a.incoming?<><Text>Ожидание входящего вызова. Оставьте приложение открытым.</Text><Button kind="secondary" label="Включить звук звонка" onPress={()=>void unlockIncomingTone()}/></>:null}
   {!busy&&!active&&(a.role==='caller'||publicGuest)?<><Button label="Позвонить консультанту" onPress={()=>dial()} testID="direct-dial"/><Button kind="secondary" label="Позвонить без камеры и микрофона" onPress={()=>dial(true)} testID="direct-dial-listen-only"/></>:null}
   {!busy&&!active&&a.role==='recipient'&&a.incoming?<><Text variant="label">Входящий видеозвонок</Text><Button label="Принять" onPress={accept} testID="direct-accept"/><Button kind="secondary" label="Отклонить" onPress={decline}/></>:null}
   {message?<Text>{message}</Text>:null}{error||a.error?<Text color="warning" variant="body-s">{error||a.error}</Text>:null}

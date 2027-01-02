@@ -1,4 +1,4 @@
-import {type ReactNode} from 'react';
+import {useEffect,type ReactNode} from 'react';
 import {View,Platform} from 'react-native';
 import {usePathname,useRouter} from 'expo-router';
 import {Button,Card,Text,Icon} from '@/ui';
@@ -6,6 +6,7 @@ import {useTheme} from '@/theme';
 import {directCallEnabled,requestHomeDial} from '@/services/direct-call-api';
 import {usePublicAuth} from '@/services/PublicAuthProvider';
 import {useDirectCall} from '@/services/useDirectCall';
+import {setIncomingTone,unlockIncomingTone} from '@/services/incoming-ringtone';
 export function DirectCallHomeCard(){
  const router=useRouter(),t=useTheme(),auth=usePublicAuth();
  if(!directCallEnabled)return null;
@@ -20,13 +21,21 @@ export function DirectCallHomeCard(){
 }
 function IncomingCallBanner(){
  const pathname=usePathname(),router=useRouter(),t=useTheme();
- const call=useDirectCall(pathname!=='/info/video-call');
+ const call=useDirectCall(true);
+ useEffect(()=>{
+  if(Platform.OS!=='web'||!directCallEnabled)return;
+  const unlock=()=>{void unlockIncomingTone();};
+  window.addEventListener('pointerup',unlock,true);window.addEventListener('touchend',unlock,true);window.addEventListener('keydown',unlock,true);
+  return()=>{window.removeEventListener('pointerup',unlock,true);window.removeEventListener('touchend',unlock,true);window.removeEventListener('keydown',unlock,true);};
+ },[]);
+ const incomingId=call.incoming?.id??null;
+ useEffect(()=>{setIncomingTone(incomingId);return()=>setIncomingTone(null);},[incomingId]);
  if(!directCallEnabled||Platform.OS!=='web'||pathname==='/info/video-call'||!call.incoming)return null;
  return <View style={{position:'absolute',top:20,left:12,right:12,zIndex:1000,alignItems:'center'}} pointerEvents="box-none">
   <View style={{width:'100%',maxWidth:460}} accessibilityRole="alert">
    <Card style={{gap:t.space[2],borderWidth:1,borderColor:t.color.primary}}>
     <Text variant="h3">Входящий видеозвонок</Text><Text variant="body-s" color="text-secondary">Откройте вызов, чтобы принять или отклонить.</Text>
-    <Button label="Открыть вызов" onPress={()=>router.push('/info/video-call' as never)} testID="incoming-direct-call"/>
+    <Button kind="ghost" label="Включить звук звонка" onPress={()=>void unlockIncomingTone()}/><Button label="Открыть вызов" onPress={()=>router.push('/info/video-call' as never)} testID="incoming-direct-call"/>
    </Card>
   </View>
  </View>;
