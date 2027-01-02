@@ -13,6 +13,8 @@ import { strings } from '@/strings';
 import { TOUCH_MIN, MAX_FONT_SCALE, useTheme } from '@/theme';
 import { Badge, Button, Card, Chip, HorizontalRow, Icon, Screen, Text } from '@/ui';
 import { InfoScreen } from '@/ui/info';
+import { usePublicAuth } from '@/services/PublicAuthProvider';
+import { VideoConsultationCard } from '@/ui/video-consultation-card';
 import { ListGroup, ListRow } from '@/ui/list';
 
 // Navigation categories from the approved design system, not catalog entries.
@@ -106,6 +108,7 @@ export function PublicHome() {
       </View>
       <Button kind="secondary" label="Спросить Виту" onPress={()=>router.push('/vita')}/>
     </Card>
+    <VideoConsultationCard/>
     <Text variant="caption" color="text-secondary">Версия в разработке. Реальные заявки пока не принимаются.</Text>
   </Screen>;
 }
@@ -140,7 +143,14 @@ export function PublicPrograms() {
 }
 
 export function PublicCabinet() {
-  const t=useTheme(),router=useRouter();
+  const t=useTheme(),router=useRouter(),auth=usePublicAuth();
+  const session=auth.state.session;
+  if(session)return <Screen>
+    <Text variant="h1" role="header">Личный кабинет</Text>
+    <Card style={{gap:t.space[2]}}><Text variant="h3">{session.role==='administrator'?'Администратор':'Пользователь'}</Text><Text>{session.email}</Text><Badge tone="neutral" label="Вход подтверждён"/></Card>
+    <Button label="Видеоконсультации" onPress={()=>router.push('/info/video-consultation')}/>
+    <Button kind="secondary" label="Выйти" onPress={()=>void auth.signOut()}/>
+  </Screen>;
   return <Screen>
     <View testID="shell-cabinet-guest" style={{alignItems:'center',gap:t.space[4],marginTop:t.space[10]}}>
       <View style={{width:72,height:72,borderRadius:36,alignItems:'center',justifyContent:'center',backgroundColor:t.color['primary-soft']}}><Icon name="user" size={32} color={t.color.primary}/></View>
@@ -148,7 +158,7 @@ export function PublicCabinet() {
       <Text color="text-secondary" style={{textAlign:'center'}}>Здесь будут ваши анкеты, заявки, уведомления и статусы оформления.</Text>
     </View>
     <Button label="Войти" onPress={()=>router.push('/login')}/>
-    <Text variant="caption" color="text-secondary" style={{textAlign:'center'}}>Авторизация ещё не подключена.</Text>
+    <Text variant="caption" color="text-secondary" style={{textAlign:'center'}}>{auth.enabled?'Вход доступен только для подключённых аккаунтов.':'Авторизация ещё не подключена.'}</Text>
     <Card><Text variant="overline" color="text-secondary">Мои заявки</Text><Text>Вход и история заявок пока недоступны.</Text></Card>
   </Screen>;
 }

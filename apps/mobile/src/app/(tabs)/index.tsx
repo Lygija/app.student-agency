@@ -10,6 +10,7 @@ import { PROGRAM_FORMS, fmt, plural, strings } from '@/strings';
 import { useTheme } from '@/theme';
 import { Button, Card, HorizontalRow, Icon, LoadState, Screen, Text } from '@/ui';
 import { DirectionTile, ProgramCard } from '@/ui/program';
+import { VideoConsultationCard } from '@/ui/video-consultation-card';
 
 const S = strings.home;
 
@@ -76,6 +77,7 @@ function HomeScreen() {
             <Button kind="secondary" label={S.askCta} onPress={() => router.push('/contact')} />
           </Card>
 
+          <VideoConsultationCard />
           <Text variant="caption" color="text-secondary">{strings.common.mockNotice}</Text>
         </>
       )}

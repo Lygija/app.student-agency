@@ -1,0 +1,3 @@
+export type MediaSession={id:string;state:string;token?:string;iceServers?:RTCIceServer[]};
+export type MeetingAPI={dial(slug:string):Promise<MediaSession>; call(id:string,action:string,data?:unknown,guestToken?:string):Promise<any>};
+export class CallClient {constructor(opts:{api:MeetingAPI;role:'owner'|'guest';localVideo:HTMLVideoElement;remoteVideo:HTMLVideoElement;onState:(status:string)=>void;onError:(e:unknown)=>void;iceServers?:RTCIceServer[]});session:MediaSession|null;dial(slug:string):Promise<MediaSession>;accept(session:MediaSession):Promise<void>;step():Promise<void>;hangup():Promise<void>;toggle(kind:'audio'|'video'):void;release():void;}
