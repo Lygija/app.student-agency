@@ -134,8 +134,8 @@ export function PublicPrograms() {
     <SearchBox value={query} onChange={setQuery} label="Страна, работа, программа…" testID="shell-catalog-search"/>
     <HorizontalRow testID="shell-catalog-filters">
       <Chip label="Все" selected={!direction} onPress={()=>setDirection(undefined)}/>
-      {PUBLIC_DIRECTIONS.map(d=><Chip key={d.id} label={d.title} selected={direction===d.id} onPress={()=>setDirection(direction===d.id?undefined:d.id)}/>)}
       <Chip label="Для студентов" selected={student} onPress={()=>setStudent(!student)}/>
+      {PUBLIC_DIRECTIONS.map(d=><Chip key={d.id} label={d.title} selected={direction===d.id} onPress={()=>setDirection(direction===d.id?undefined:d.id)}/>)}
     </HorizontalRow>
     <StatusCard message="Актуальный каталог программ и персональный подбор ещё не подключены."/>
     {(direction||query||student)?<Button kind="secondary" label="Сбросить фильтры" onPress={()=>router.setParams({direction:'',q:'',student:''})}/>:null}

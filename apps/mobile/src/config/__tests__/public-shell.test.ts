@@ -11,3 +11,14 @@ describe('public shell boundary', () => {
     expect(src('_layout.tsx')).toMatch(/isPublicShell\s*\?\s*<PublicAuthProvider>\s*<Navigator\s*\/>\s*<\/PublicAuthProvider>\s*:\s*<RepositoryProvider>/);
   });
 });
+
+describe('program filter order', () => {
+  it('places students immediately after All in public shell, retaining toggle behavior', () => {
+    const source = readFileSync(join(__dirname, '../../ui/public-shell.tsx'), 'utf8');
+    expect(source).toMatch(/<Chip label="Все" selected=\{!direction\} onPress=\{\(\)=>setDirection\(undefined\)\}\/>\s*<Chip label="Для студентов" selected=\{student\} onPress=\{\(\)=>setStudent\(!student\)\}\/>\s*\{PUBLIC_DIRECTIONS\.map/);
+  });
+  it('places students immediately after All in demo without changing filters', () => {
+    const source = src('(tabs)/programs.tsx');
+    expect(source).toMatch(/<Chip label=\{S\.allDirections\} selected=\{!direction\} onPress=\{\(\) => setDirection\(undefined\)\} \/>\s*<Chip label=\{S\.studentsOnly\} selected=\{studentsOnly\} onPress=\{\(\) => setStudentsOnly\(!studentsOnly\)\} \/>\s*\{directions\.state\.status/);
+  });
+});
