@@ -3,7 +3,7 @@ import {View,Platform} from 'react-native';
 import {usePathname,useRouter} from 'expo-router';
 import {Button,Card,Text,Icon,Badge} from '@/ui';
 import {useTheme} from '@/theme';
-import {directCallEnabled,requestHomeDial} from '@/services/direct-call-api';
+import {directCallEnabled,requestHomeDial,requestIncomingAccept} from '@/services/direct-call-api';
 import {usePublicAuth} from '@/services/PublicAuthProvider';
 import {useDirectCall} from '@/services/useDirectCall';
 import {setIncomingTone,unlockIncomingTone,incomingToneEnabled,subscribeIncomingTone,enableIncomingTone,disableIncomingTone} from '@/services/incoming-ringtone';
@@ -39,8 +39,8 @@ function IncomingCallBanner(){
  return <View style={{position:'absolute',top:20,left:12,right:12,zIndex:1000,alignItems:'center'}} pointerEvents="box-none">
   <View style={{width:'100%',maxWidth:460}} accessibilityRole="alert">
    <Card style={{gap:t.space[2],borderWidth:1,borderColor:t.color.primary}}>
-    <Text variant="h3">Входящий видеозвонок</Text><Text variant="body-s" color="text-secondary">Откройте вызов, чтобы принять или отклонить.</Text>
-    <IncomingToneControl/><Button label="Открыть вызов" onPress={()=>router.push('/info/video-call' as never)} testID="incoming-direct-call"/>
+    <Text variant="h3">Входящий видеозвонок</Text><Text variant="body-s" color="text-secondary">Нажмите «Принять», чтобы сразу подключиться.</Text>
+    <IncomingToneControl/><Button label="Принять" onPress={()=>{if(!call.incoming)return;requestIncomingAccept(call.incoming.id);router.push('/info/video-call' as never);}} testID="incoming-direct-call"/>
    </Card>
   </View>
  </View>;

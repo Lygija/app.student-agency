@@ -80,3 +80,9 @@ let pendingHomeDial=false;
 export function requestHomeDial(){pendingHomeDial=true;}
 export function consumeHomeDial(){const pending=pendingHomeDial;pendingHomeDial=false;return pending;}
 export function createGuestCapability(){return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/g,'');}
+
+// A real click on the foreground banner may accept exactly one known call.
+// Never read this intent from URLs, notifications, or storage.
+let incomingAcceptIntent:{id:string;expires:number}|null=null;
+export function requestIncomingAccept(id:string,now=Date.now()){incomingAcceptIntent=uuid(id)?{id,expires:now+30000}:null;}
+export function consumeIncomingAccept(id:string,now=Date.now()){if(incomingAcceptIntent&&incomingAcceptIntent.expires<=now)incomingAcceptIntent=null;if(incomingAcceptIntent?.id!==id)return false;incomingAcceptIntent=null;return true;}

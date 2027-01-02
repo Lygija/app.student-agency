@@ -4,7 +4,7 @@ import Svg,{Path} from 'react-native-svg';
 import {useTheme} from '@/theme';
 import {Button,Card,Text,Badge,Icon} from '@/ui';
 import {useDirectCall} from '@/services/useDirectCall';
-import {directCallEnabled,validGuestInvite,directCallApi,createGuestCapability,consumeHomeDial} from '@/services/direct-call-api';
+import {directCallEnabled,validGuestInvite,directCallApi,createGuestCapability,consumeHomeDial,consumeIncomingAccept} from '@/services/direct-call-api';
 import {silenceIncomingTone} from '@/services/incoming-ringtone';
 import {IncomingToneControl} from '@/ui/direct-call-shell';
 import {CallClient} from '@/services/consultation-call.mjs';
@@ -87,6 +87,12 @@ export default function DirectCallPanel(){
   // eslint-disable-next-line react-hooks/exhaustive-deps
  },[publicGuest]);
  const accept=()=>void run(async()=>{if(!a.incoming)return;silenceIncomingTone(a.incoming.id);const c=make('owner',a.incoming);await c.accept(a.incoming);if(alive.current)setActive(true);});
+ useEffect(()=>{
+  if(!a.incoming||a.role!=='recipient'||active||busy)return;
+  if(consumeIncomingAccept(a.incoming.id))accept();
+ // One-shot intent corresponds only to this incoming session.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[a.incoming?.id,a.role,active,busy]);
  const decline=()=>void run(async()=>{if(a.incoming){silenceIncomingTone(a.incoming.id);await api.call(a.incoming.id,'decline');note('declined');}});
  const hangup=()=>void run(async()=>{await client.current?.hangup();note('ended');setActive(false);});
  if(!directCallEnabled)return <Card><Text>Видеоконсультации пока подключаются.</Text></Card>;
